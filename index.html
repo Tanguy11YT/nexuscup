@@ -1,0 +1,1910 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS CUP // JOUEUR v16</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+:root{
+  --void:#06080d;--panel:#0c0f18;--card:#111520;--card2:#171c2a;--card3:#1d2336;
+  --line:#1e2535;--line2:#283040;--line3:#36405a;
+  --txt:#e4e8f4;--mut:#48566e;--mut2:#7280a0;
+  --lime:#c8ff3e;--lime2:#d8ff72;--lime-bg:rgba(200,255,62,.1);--lime-bd:rgba(200,255,62,.3);
+  --cyan:#38e4ff;--cyan-bg:rgba(56,228,255,.1);--cyan-bd:rgba(56,228,255,.28);
+  --red:#ff3a5a;--red-bg:rgba(255,58,90,.1);--red-bd:rgba(255,58,90,.28);
+  --orange:#ff8c3a;--orange-bg:rgba(255,140,58,.1);
+  --gold:#ffc83c;--silver:#a8b8cc;--bronze:#d07840;
+  --p1:#c8ff3e;--p2:#38e4ff;--p3:#ff8c3a;--p4:#ff3a5a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--void);color:var(--txt);font-size:13.5px;line-height:1.55;min-height:100vh}
+.mono{font-family:'JetBrains Mono',monospace}
+.hud{font-family:'Rajdhani',sans-serif;font-weight:700}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--line3);border-radius:2px}
+
+/* ── GLOBAL SCANLINE TEXTURE ── */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.04) 2px,rgba(0,0,0,.04) 4px);pointer-events:none;z-index:0}
+
+/* ── HEADER ── */
+.header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:100}
+.header-top{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:32px;height:32px;background:var(--lime);clip-path:polygon(0 0,100% 0,100% 72%,72% 100%,0 100%);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--void);flex-shrink:0;animation:logoGlow 3s ease-in-out infinite}
+@keyframes logoGlow{0%,100%{box-shadow:0 0 0 rgba(200,255,62,0)}50%{box-shadow:0 0 16px rgba(200,255,62,.55)}}
+.logo-name{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:16px;letter-spacing:.06em;background:linear-gradient(90deg,var(--txt) 40%,var(--lime) 50%,var(--txt) 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 5s linear infinite}
+.header-meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.live-pill{display:flex;align-items:center;gap:5px;background:var(--red-bg);border:1px solid var(--red-bd);color:var(--red);border-radius:2px;padding:3px 9px;font-size:10px;font-weight:700;font-family:'Rajdhani',sans-serif;letter-spacing:.06em}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.header-phase{font-size:12.5px;color:var(--mut2);font-family:'JetBrains Mono',monospace}
+.admin-link{padding:4px 10px;background:transparent;border:1px solid var(--line2);color:var(--mut2);font-family:'Inter',sans-serif;font-size:11.5px;font-weight:600;cursor:pointer;transition:all .12s;display:flex;align-items:center;gap:5px}
+.admin-link:hover{border-color:var(--lime-bd);color:var(--lime)}
+
+/* ── GLOBAL PROGRESS ── */
+.gp-wrap{padding:14px 20px 0}
+.gp-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.gp-label{font-size:11px;font-weight:700;color:var(--mut2);text-transform:uppercase;letter-spacing:.1em;font-family:'Rajdhani',sans-serif}
+.gp-pct{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--lime)}
+.gp-bar{height:7px;background:var(--card2);border-radius:2px;overflow:hidden;margin-bottom:11px;position:relative}
+.gp-fill{height:100%;background:linear-gradient(90deg,var(--p1),var(--cyan));border-radius:2px;transition:width .8s cubic-bezier(.4,0,.2,1);position:relative}
+.gp-fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:50px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35));animation:glide 2s ease infinite}
+@keyframes glide{0%,100%{opacity:0;transform:translateX(-20px)}50%{opacity:1;transform:translateX(10px)}}
+
+/* ── PHASE TRACK ── */
+.phase-track{display:flex;align-items:center;padding:0 20px 14px;gap:0}
+.pt-node-wrap{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.pt-node{width:11px;height:11px;transform:rotate(45deg);border:2px solid var(--line2);background:var(--panel);transition:all .3s}
+.pt-node.done{background:var(--lime);border-color:var(--lime);box-shadow:0 0 8px rgba(200,255,62,.5)}
+.pt-node.active{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 10px rgba(56,228,255,.6);animation:node-pulse 1.5s infinite}
+@keyframes node-pulse{0%,100%{box-shadow:0 0 8px rgba(56,228,255,.5)}50%{box-shadow:0 0 16px rgba(56,228,255,.9)}}
+.pt-label{font-size:9px;color:var(--mut);margin-top:5px;white-space:nowrap;font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:.06em}
+.pt-label.done{color:var(--lime)}.pt-label.active{color:var(--cyan)}
+.pt-seg{flex:1;height:2px;background:var(--line2);position:relative;top:-8px;margin:0 -1px}
+.pt-seg-fill{height:100%;background:var(--lime);transition:width .6s ease}
+
+/* ── PHASE LEGEND ── */
+.phase-legend{display:flex;flex-wrap:wrap;gap:12px;padding:2px 0 12px;justify-content:center}
+.pl-item{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--mut2);font-weight:600;font-family:'Rajdhani',sans-serif;letter-spacing:.03em}
+.pl-dot{width:8px;height:8px;flex-shrink:0;transform:rotate(45deg)}
+
+/* ── PLAYER SELECTOR ── */
+.ps-wrap{padding:12px 20px 16px;border-top:1px solid var(--line)}
+.ps-label{font-size:9.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px}
+.ps-grid{display:flex;flex-wrap:wrap;gap:7px}
+.ps-btn{padding:6px 14px;border:1px solid var(--line2);background:var(--card);color:var(--mut2);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .12s;display:flex;align-items:center;gap:7px;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
+.ps-btn:hover{color:var(--txt);border-color:var(--line3);background:var(--card2)}
+.ps-btn.on{border-color:var(--lime-bd);background:var(--lime-bg);color:var(--lime);box-shadow:0 0 12px rgba(200,255,62,.12)}
+.ps-av{width:20px;height:20px;border-radius:0;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;font-family:'JetBrains Mono',monospace}
+
+/* ── MAIN ── */
+.main{max-width:860px;margin:0 auto;padding:20px;position:relative;z-index:1}
+@media (min-width:1300px){
+  .main{max-width:1160px}
+  .header-top,.gp-wrap,.ps-wrap{max-width:1160px;margin:0 auto}
+}
+@media (min-width:1700px){
+  .main{max-width:1360px}
+  .header-top,.gp-wrap,.ps-wrap{max-width:1360px;margin:0 auto}
+}
+
+/* ── VIEW TABS ── */
+.tab-switch{display:flex;gap:0;border-top:1px solid var(--line)}
+.tab-switch-btn{flex:1;padding:11px 10px;text-align:center;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.04em;color:var(--mut2);cursor:pointer;border-bottom:2px solid transparent;transition:all .12s;background:transparent;border-top:none;border-left:none;border-right:none}
+.tab-switch-btn:hover{color:var(--txt);background:rgba(255,255,255,.02)}
+.tab-switch-btn.on{color:var(--lime);border-bottom-color:var(--lime);background:var(--lime-bg)}
+
+/* ── RESULTS TABLES ── */
+.res-tbl{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:2px}
+.res-tbl th{font-size:10.5px;color:var(--mut2);text-transform:uppercase;letter-spacing:.08em;padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-weight:700;font-family:'Rajdhani',sans-serif;white-space:nowrap}
+.res-tbl td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.res-tbl tr:last-child td{border-bottom:none}
+.res-tbl tr:nth-child(even) td{background:rgba(255,255,255,.014)}
+.res-tbl tr.me td{background:var(--lime-bg)!important}
+.res-tbl tr.me td:first-child{box-shadow:inset 3px 0 0 var(--lime)}
+.res-row-rank{font-family:'JetBrains Mono',monospace;font-weight:700;width:26px;color:var(--mut2)}
+.res-game-card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--line2);padding:16px 17px;margin-bottom:12px}
+.res-game-head{display:flex;align-items:center;gap:10px;margin-bottom:5px}
+.res-game-emoji{font-size:21px;flex-shrink:0}
+.res-game-name{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:16.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res-game-notes{font-size:11.5px;color:var(--mut2);margin-bottom:11px}
+.res-group-label{font-size:9.5px;color:var(--mut2);font-weight:700;text-transform:uppercase;letter-spacing:.09em;margin:12px 0 7px}
+.res-group-label:first-child{margin-top:0}
+.res-phase-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.res-empty{color:var(--mut);font-size:12.5px;padding:12px 2px}
+.res-bonus{font-size:13px;color:var(--mut2);line-height:1.6}
+
+/* ── PHASE MATRIX TABLE ── */
+.res-matrix-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.res-matrix{min-width:100%}
+.res-matrix th,.res-matrix td{text-align:center;white-space:nowrap}
+.res-matrix th:first-child,.res-matrix td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;font-size:14px}
+.res-matrix tr.me td{background:var(--lime-bg)!important}
+.res-matrix tr.me td:first-child{background:var(--lime-bg)!important;box-shadow:inset 3px 0 0 var(--lime)}
+.res-matrix th.mx-total,.res-matrix td.mx-total{border-left:1px solid var(--line2);font-size:15px}
+
+/* ── PHASE BANNER (distinguishes each phase block clearly) ── */
+.res-phase-block{margin-bottom:26px}
+.res-phase-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;margin-bottom:12px;background:var(--card2);border-left:4px solid var(--mut2);position:relative;overflow:hidden}
+.res-phase-banner::after{content:'';position:absolute;right:-20px;top:-20px;width:100px;height:100px;background:radial-gradient(circle,rgba(255,255,255,.05),transparent 70%);pointer-events:none}
+.res-phase-num{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+.res-phase-title{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;letter-spacing:.02em;line-height:1.1}
+.res-phase-sub{font-size:11.5px;color:var(--mut2);margin-top:2px}
+.res-phase-flag{margin-left:auto;flex-shrink:0}
+
+/* ── RESULTS SUB-TABS (Tableaux vs Résultats des jeux) ── */
+.subtab-wrap{display:flex;gap:8px;margin-bottom:18px;padding:4px;background:var(--card);border:1px solid var(--line)}
+.subtab-btn{flex:1;padding:11px 12px;text-align:center;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13.5px;letter-spacing:.03em;color:var(--mut2);cursor:pointer;background:transparent;border:1px solid transparent;transition:all .14s;display:flex;align-items:center;justify-content:center;gap:8px}
+.subtab-btn:hover{color:var(--txt);background:rgba(255,255,255,.03)}
+.subtab-btn.on{color:var(--void);background:var(--lime);box-shadow:0 0 14px rgba(200,255,62,.3)}
+.subtab-ico{font-size:15px}
+.res-section-lead{font-size:12px;color:var(--mut2);margin:-8px 0 16px;line-height:1.6}
+
+/* ── NO PLAYER CARD ── */
+.no-player{text-align:center;padding:70px 20px}
+.np-icon{font-size:52px;margin-bottom:16px;filter:grayscale(.5)}
+.np-title{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--mut2);margin-bottom:6px}
+.np-sub{font-size:13px;color:var(--mut)}
+
+/* ── PLAYER HERO ── */
+.hero-card{background:linear-gradient(135deg,var(--card) 0%,var(--card2) 100%);border:1px solid var(--line2);padding:22px;margin-bottom:16px;position:relative;overflow:hidden}
+.hero-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--lime),var(--cyan),transparent)}
+.hero-card::after{content:'';position:absolute;right:-30px;top:-30px;width:160px;height:160px;background:radial-gradient(circle,rgba(200,255,62,.06),transparent 70%);pointer-events:none}
+.hero-card.close-race{border-color:var(--orange-bd,#ff8c3a);animation:closeRacePulse 1.6s ease-in-out infinite}
+@keyframes closeRacePulse{0%,100%{box-shadow:0 0 0 rgba(255,140,58,0)}50%{box-shadow:0 0 22px rgba(255,140,58,.28)}}
+.badge.b-close{background:rgba(255,140,58,.14);color:#ff8c3a;border:1px solid rgba(255,140,58,.4);animation:next-pulse 1s infinite alternate}
+.hero-top{display:flex;align-items:flex-start;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.hero-av{width:58px;height:58px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;flex-shrink:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.hero-info{flex:1;min-width:150px}
+.hero-name{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;line-height:1;letter-spacing:.02em}
+.hero-sub{font-size:12px;color:var(--mut2);margin-top:5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hero-rank-block{text-align:right;flex-shrink:0}
+.hero-rank-num{font-family:'Rajdhani',sans-serif;font-size:46px;font-weight:700;line-height:1}
+.hero-rank-label{font-size:9.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+.hero-scores{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.hs-item{background:rgba(0,0,0,.3);padding:10px 10px 8px;text-align:center;position:relative}
+.hs-item::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.hs-label{font-size:9px;color:var(--mut);text-transform:uppercase;letter-spacing:.09em;margin-bottom:5px;font-weight:600}
+.hs-val{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;line-height:1}
+.hs-sub{font-size:10px;color:var(--mut);margin-top:3px}
+
+/* ── SECTION ── */
+.section{margin-bottom:16px}
+.sec-title{font-size:9.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;margin-bottom:10px;display:flex;align-items:center;gap:8px;font-family:'Rajdhani',sans-serif}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--line)}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-bottom:10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ── LEADERBOARD ── */
+.lb-item{display:flex;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid var(--line);transition:background .1s;position:relative}
+.lb-item:last-child{border-bottom:none}
+.lb-item.me{background:var(--lime-bg);border-left:3px solid var(--lime);box-shadow:inset 0 0 24px rgba(200,255,62,.12),0 0 14px rgba(200,255,62,.15);position:relative}
+.lb-item:not(.me):hover{background:rgba(255,255,255,.01)}
+.lb-rb{width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);flex-shrink:0}
+.lb-r1{background:rgba(255,200,60,.15);color:var(--gold);border:1px solid rgba(255,200,60,.35)}
+.lb-r2{background:rgba(168,184,204,.1);color:var(--silver);border:1px solid rgba(168,184,204,.25)}
+.lb-r3{background:rgba(208,120,64,.1);color:var(--bronze);border:1px solid rgba(208,120,64,.25)}
+.lb-rn{background:var(--card2);color:var(--mut);border:1px solid var(--line2)}
+.lb-av{width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;flex-shrink:0;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
+.lb-info{flex:1;min-width:0}
+.lb-name{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-duo{font-size:11px;color:var(--mut);margin-top:1px}
+.lb-pts-mini{display:flex;gap:4px}
+.lb-pt-mini{background:var(--card2);border:1px solid var(--line2);border-top:2px solid var(--line2);padding:3px 6px 2px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--mut);min-width:26px;text-align:center}
+.lb-pt-mini.set{color:var(--txt)}
+.lb-total{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;min-width:46px;text-align:right;flex-shrink:0}
+.lb-gap{font-size:11.5px;font-weight:700;font-family:'JetBrains Mono',monospace;min-width:46px;text-align:right;flex-shrink:0}
+.gap-up{color:var(--lime)}.gap-dn{color:var(--red)}.gap-me{color:var(--mut)}
+.lb-you-tag{font-size:9px;background:var(--lime);color:var(--void);padding:1px 5px;font-weight:700;font-family:'Rajdhani',sans-serif;flex-shrink:0}
+
+/* ── PHASE BREAKDOWN ── */
+.pb-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.pb-row:last-child{border-bottom:none}
+.pb-ph-dot{width:7px;height:7px;transform:rotate(45deg);flex-shrink:0}
+.pb-ph-name{flex:1;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb-ph-sub{font-size:11px;color:var(--mut);margin-top:1px}
+.pb-pts{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;min-width:36px;text-align:right}
+.pb-rank-tag{font-size:9.5px;color:var(--mut);min-width:28px;text-align:right;flex-shrink:0}
+
+/* ── STAT BARS ── */
+.sbar-row{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.sbar-label{font-size:11.5px;color:var(--mut2);min-width:50px;flex-shrink:0;font-family:'Rajdhani',sans-serif;font-weight:600}
+.sbar-track{flex:1;height:5px;background:var(--card2);border-radius:1px;overflow:hidden}
+.sbar-fill{height:100%;border-radius:1px;transition:width .6s ease}
+.sbar-val{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;min-width:24px;text-align:right;flex-shrink:0}
+
+/* ── MINI STATS ── */
+.mini-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.ms{background:var(--card2);border:1px solid var(--line);padding:10px 11px}
+.ms-l{font-size:9px;color:var(--mut);text-transform:uppercase;letter-spacing:.09em;margin-bottom:4px;font-weight:700}
+.ms-v{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;line-height:1}
+.ms-s{font-size:10.5px;color:var(--mut);margin-top:3px}
+
+/* ── GAMES SCHEDULE ── */
+.game-row{background:var(--card2);border:1px solid var(--line);padding:12px 14px;margin-bottom:7px;display:flex;align-items:center;gap:12px;transition:border-color .12s}
+.game-row.done{opacity:.6}
+.game-row.next{border-color:var(--cyan-bd);background:var(--cyan-bg)}
+.game-emoji{font-size:22px;flex-shrink:0}
+.game-info{flex:1;min-width:0}
+.game-name{font-weight:600;font-size:14px;font-family:'Rajdhani',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-sub{font-size:12px;color:var(--mut);margin-top:2px}
+.game-time{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mut2);flex-shrink:0}
+.game-status{flex-shrink:0}
+.gs-done{background:var(--lime-bg);color:var(--lime);border:1px solid var(--lime-bd);padding:2px 8px;font-size:9.5px;font-weight:700;font-family:'Rajdhani',sans-serif;letter-spacing:.04em}
+.gs-next{background:var(--cyan-bg);color:var(--cyan);border:1px solid var(--cyan-bd);padding:2px 8px;font-size:9.5px;font-weight:700;font-family:'Rajdhani',sans-serif;letter-spacing:.04em;animation:next-pulse .9s infinite alternate}
+@keyframes next-pulse{from{opacity:.7}to{opacity:1}}
+.gs-wait{background:var(--card3);color:var(--mut2);border:1px solid var(--line2);padding:2px 8px;font-size:9.5px;font-weight:700;font-family:'Rajdhani',sans-serif;letter-spacing:.04em}
+
+/* ── GAME PHASE GROUPING ── */
+.game-phase-group{margin-bottom:16px}
+.game-phase-group:last-child{margin-bottom:0}
+.game-phase-head{display:flex;align-items:center;gap:8px;padding:6px 0 8px 10px;border-left:3px solid var(--line2);margin-bottom:6px}
+.game-phase-dot{width:8px;height:8px;flex-shrink:0;transform:rotate(45deg)}
+.game-phase-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13.5px;letter-spacing:.02em}
+.game-phase-count{margin-left:auto;font-size:10.5px;color:var(--mut2);font-weight:600}
+
+/* ── SCENARIO CARDS ── */
+.sc-card{border-left:3px solid;padding:11px 13px;background:var(--card2);margin-bottom:8px}
+.sc-title{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;margin-bottom:3px}
+.sc-desc{font-size:12px;color:var(--mut2);line-height:1.55}
+
+/* ── PODIUM ── */
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;padding:16px 0;perspective:600px}
+.pod-slot{transition:transform .25s ease}
+.pod-slot:hover{transform:translateY(-6px) rotateX(6deg) scale(1.05)}
+.pod-slot{text-align:center}
+.pod-emoji{font-size:28px;margin-bottom:5px}
+.pod-av{display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:700;margin:0 auto 6px;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.pod-name{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700}
+.pod-pts{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;margin-top:2px}
+
+/* ── REFRESH FAB ── */
+.fab{position:fixed;bottom:20px;right:20px;width:44px;height:44px;background:var(--lime);border:none;color:var(--void);font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(200,255,62,.35);transition:all .2s;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);z-index:200}
+.fab:hover{background:var(--lime2);box-shadow:0 6px 24px rgba(200,255,62,.5);transform:scale(1.06)}
+.fab:active{transform:scale(.94)}
+.fab-spin{animation:spin .5s ease}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* ── BADGE ── */
+.badge{display:inline-block;padding:2px 7px;font-size:10.5px;font-weight:700;font-family:'Rajdhani',sans-serif;letter-spacing:.04em;text-transform:uppercase;border:1px solid transparent}
+.b-duo{background:var(--cyan-bg);color:var(--cyan);border-color:var(--cyan-bd)}
+.b-solo{background:var(--lime-bg);color:var(--lime);border-color:var(--lime-bd)}
+
+/* ── PLAYER COLORS ── */
+.c0{background:rgba(200,255,62,.14);color:#d9ff8c;border-color:rgba(200,255,62,.35)}
+.c1{background:rgba(56,228,255,.12);color:#9cf2ff;border-color:rgba(56,228,255,.32)}
+.c2{background:rgba(255,140,58,.12);color:#ffc090;border-color:rgba(255,140,58,.32)}
+.c3{background:rgba(255,58,90,.12);color:#ff9aae;border-color:rgba(255,58,90,.32)}
+.c4{background:rgba(255,200,60,.12);color:#ffe090;border-color:rgba(255,200,60,.32)}
+.c5{background:rgba(160,130,255,.12);color:#c8b8ff;border-color:rgba(160,130,255,.32)}
+.c6{background:rgba(255,105,180,.12);color:#ffb0d8;border-color:rgba(255,105,180,.32)}
+.c7{background:rgba(80,220,150,.12);color:#a0f0c8;border-color:rgba(80,220,150,.32)}
+.av0{background:rgba(200,255,62,.3);color:#eaffc4}
+.av1{background:rgba(56,228,255,.28);color:#d0f8ff}
+.av2{background:rgba(255,140,58,.28);color:#ffd8b0}
+.av3{background:rgba(255,58,90,.28);color:#ffc4d0}
+.av4{background:rgba(255,200,60,.28);color:#fff0c0}
+.av5{background:rgba(160,130,255,.28);color:#e4d8ff}
+.av6{background:rgba(255,105,180,.28);color:#ffd8ec}
+.av7{background:rgba(80,220,150,.28);color:#d4f8e8}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{0%{opacity:0;transform:scale(.85)}70%{transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes floatGlow{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes crownBounce{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-3px) rotate(-6deg)}75%{transform:translateY(-1px) rotate(4deg)}}
+@keyframes podiumRise{from{opacity:0;transform:translateY(28px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes trackDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+
+#player-view{animation:fadeSlideUp .45s cubic-bezier(.2,.8,.3,1) both}
+.hero-card{animation:popIn .5s cubic-bezier(.2,.9,.3,1.15) both}
+.hero-card::after{animation:floatGlow 4s ease-in-out infinite}
+.section{animation:fadeSlideUp .5s ease both}
+.section:nth-of-type(1){animation-delay:.02s}
+.section:nth-of-type(2){animation-delay:.08s}
+.section:nth-of-type(3){animation-delay:.14s}
+.section:nth-of-type(4){animation-delay:.18s}
+.section:nth-of-type(5){animation-delay:.22s}
+.lb-item{animation:fadeSlideUp .4s ease both}
+.game-row{animation:fadeSlideUp .4s ease both}
+.pod-slot{animation:podiumRise .55s cubic-bezier(.2,.9,.3,1.2) both}
+.pod-slot:nth-child(1){animation-delay:.12s}
+.pod-slot:nth-child(2){animation-delay:0s}
+.pod-slot:nth-child(3){animation-delay:.22s}
+.sc-card{animation:fadeSlideUp .4s ease both}
+.ps-btn{transition:transform .15s ease,background .12s ease,border-color .12s ease,color .12s ease,box-shadow .12s ease}
+.ps-btn:hover{transform:translateY(-2px)}
+.ps-btn:active{transform:translateY(0) scale(.97)}
+.ps-btn.on{animation:popIn .3s ease}
+.card{transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.lb-item.me{animation:popIn .4s ease both}
+.hero-rank-num{display:inline-block}
+.hero-rank-num.crown-anim{animation:crownBounce 1.8s ease-in-out infinite}
+.sbar-fill{position:relative;overflow:hidden}
+.gs-next{animation:next-pulse .9s infinite alternate,floatGlow 2.4s ease-in-out infinite}
+.fab{transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .2s ease}
+.no-player{animation:fadeSlideUp .5s ease both}
+.np-icon{display:inline-block;animation:floatGlow 3s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
+}
+
+/* ═══════════ V7 ADDITIONS ═══════════ */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5}
+.header,.main{position:relative;z-index:1}
+#confetti-layer{position:fixed;inset:0;pointer-events:none;z-index:900;overflow:hidden}
+.confetti-bit{position:absolute;top:-10px;width:8px;height:14px;opacity:.9;animation:confFall linear forwards}
+@keyframes confFall{to{transform:translateY(105vh) rotate(720deg);opacity:.2}}
+
+.sound-tgl{padding:4px 9px;background:transparent;border:1px solid var(--line2);color:var(--mut2);font-size:12px;cursor:pointer;transition:.12s}
+.sound-tgl:hover{border-color:var(--lime-bd);color:var(--lime)}
+
+.rank-delta{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;margin-left:5px;display:inline-flex;align-items:center;gap:1px}
+.rank-delta.up{color:var(--lime)}.rank-delta.down{color:var(--red)}.rank-delta.same{color:var(--mut)}
+@keyframes deltaPop{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+.screen-flash{position:fixed;inset:0;z-index:999;pointer-events:none;opacity:0;animation:screenFlashAnim .7s ease-out}
+@keyframes screenFlashAnim{0%{opacity:0}12%{opacity:.55}100%{opacity:0}}
+.rank-delta{animation:deltaPop .35s ease both}
+
+/* Achievements */
+.ach-grid{display:flex;flex-wrap:wrap;gap:8px}
+.ach-badge{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line2);padding:8px 12px;flex:1;min-width:150px}
+.ach-ico{font-size:19px;flex-shrink:0}
+.ach-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:12.5px;line-height:1.2}
+.ach-sub{font-size:10px;color:var(--mut);margin-top:1px}
+
+/* Countdown */
+.countdown-pill{display:inline-flex;align-items:center;gap:6px;background:var(--cyan-bg);border:1px solid var(--cyan-bd);color:var(--cyan);padding:3px 10px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700}
+
+/* Live update toast (distinct from browser default) */
+.live-toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-40px);background:var(--card);border:1px solid var(--lime-bd);border-left:3px solid var(--lime);padding:10px 16px;font-size:13px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.6);z-index:950;opacity:0;transition:all .3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none;white-space:nowrap}
+.live-toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* ═══════════ V9 ADDITIONS ═══════════ */
+.announce-banner{position:sticky;top:0;z-index:150;background:linear-gradient(90deg,var(--lime-bg),transparent);border-bottom:1px solid var(--lime-bd);border-left:4px solid var(--lime);padding:9px 20px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:10px;animation:fadeSlideUp .3s ease both}
+.announce-banner .ab-ico{font-size:15px;flex-shrink:0}
+.announce-banner .ab-txt{flex:1;min-width:0}
+.announce-banner .ab-close{background:transparent;border:none;color:var(--mut2);cursor:pointer;font-size:15px;padding:2px 6px;flex-shrink:0}
+.announce-banner .ab-close:hover{color:var(--txt)}
+
+.music-vol-wrap{display:flex;align-items:center;gap:5px}
+.music-vol{width:52px;height:3px;accent-color:var(--lime);cursor:pointer}
+
+.rankchart-wrap{margin-top:10px}
+.rankchart-svg{width:100%;height:64px;display:block}
+
+/* ═══════════ V11 ADDITIONS ═══════════ */
+.team-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2)}
+.team-card{background:var(--card);border:1px solid var(--line);padding:4px 14px}
+.team-row:last-child{border-bottom:none}
+.team-ico{font-size:17px;flex-shrink:0}
+.team-label{font-size:11.5px;color:var(--mut2);flex-shrink:0;min-width:110px}
+.team-val{font-weight:700;font-size:13px;color:var(--txt)}
+
+.modal-overlay-v11{position:fixed;inset:0;z-index:2000;background:rgba(6,8,10,.72);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay-v11.on{display:flex}
+.rules-modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:82vh;overflow-y:auto;padding:22px}
+.rules-modal h3{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;color:var(--lime);margin:0 0 12px}
+.rules-modal .rp-block{margin-bottom:16px}
+.rules-modal .rp-phase-title{font-weight:700;font-size:13.5px;color:var(--txt);margin-bottom:4px;display:flex;align-items:center;gap:7px}
+.rules-modal .rp-game{font-size:11.5px;color:var(--mut2);padding:3px 0 3px 14px}
+.rules-modal .rp-close{position:sticky;top:0;float:right;background:transparent;border:none;color:var(--mut2);font-size:20px;cursor:pointer;margin:-4px -4px 0 0}
+.rules-modal .rp-principle{font-size:12px;color:var(--mut2);background:var(--lime-bg);border:1px solid var(--lime-bd);border-radius:9px;padding:10px 12px;margin-bottom:16px;line-height:1.5}
+
+.palmares-edition{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:14px 16px;margin-bottom:11px}
+.palmares-edition .pe-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.palmares-edition .pe-date{font-size:11px;color:var(--mut)}
+.palmares-stat{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.palmares-stat .ps-box{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;text-align:center;flex:1;min-width:100px}
+.palmares-stat .ps-v{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:22px;color:var(--lime)}
+.palmares-stat .ps-l{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.empty{text-align:center;padding:32px 16px;color:var(--mut)}
+.empty-text{font-size:12.5px}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div id="confetti-layer"></div>
+<div class="live-toast" id="live-toast"></div>
+<div id="announce-banner" class="announce-banner" style="display:none"></div>
+<div class="modal-overlay-v11" id="rules-overlay" onclick="if(event.target===this)closeRules()">
+  <div class="rules-modal">
+    <button class="rp-close" onclick="closeRules()">✕</button>
+    <h3>📖 Règles du tournoi</h3>
+    <div id="rules-content"></div>
+  </div>
+</div>
+<div style="position:fixed;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;left:-9999px"><div id="yt-music-mount"></div></div>
+
+<!-- ── HEADER ── -->
+<div class="header">
+  <!-- Top bar -->
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-mark">N</div>
+      <div class="logo-name hud" id="hdr-name">NEXUS CUP</div>
+    </div>
+    <div class="header-meta">
+      <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+      <div class="header-phase mono" id="hdr-phase">—</div>
+      <span id="hdr-countdown"></span>
+      <button class="sound-tgl" id="music-tgl" onclick="toggleMusic()" title="Musique d'ambiance">🎵</button>
+      <span class="music-vol-wrap" title="Volume musique"><input type="range" class="music-vol" min="0" max="100" id="music-vol" oninput="setMusicVolume(this.value)"></span>
+      <button class="sound-tgl" id="sound-tgl" onclick="toggleSound()" title="Effets sonores">🔊</button>
+      <button class="sound-tgl" id="wake-tgl" onclick="toggleWakeLock()" title="Empêcher l'écran de s'éteindre">📱</button>
+      <button class="sound-tgl" id="share-tgl" onclick="shareRanking()" title="Partager le classement">📤</button>
+      <button class="sound-tgl" id="notif-tgl" onclick="toggleNotif()" title="Notifications du navigateur">🔔</button>
+      <button class="sound-tgl" id="rules-tgl" onclick="openRules()" title="Règles du tournoi">📖</button>
+      <button class="admin-link" onclick="window.open('nexus-adminv16.html','_blank')">⚙ Admin</button>
+    </div>
+  </div>
+
+  <!-- Global progress -->
+  <div class="gp-wrap">
+    <div class="gp-row">
+      <div class="gp-label">Progression du tournoi</div>
+      <div class="gp-pct" id="gp-pct">0%</div>
+    </div>
+    <div class="gp-bar"><div class="gp-fill" id="gp-fill" style="width:0%"></div></div>
+    <!-- Phase track -->
+    <div class="phase-track" id="phase-track"></div>
+    <!-- Phase color legend -->
+    <div class="phase-legend" id="phase-legend"></div>
+  </div>
+
+  <!-- Player selector -->
+  <div class="ps-wrap">
+    <div class="ps-label">Votre profil</div>
+    <div class="ps-grid" id="ps-grid"></div>
+  </div>
+
+  <!-- View tabs -->
+  <div class="tab-switch">
+    <button class="tab-switch-btn on" id="tab-profile-btn" onclick="switchTab('profile')">👤 Mon profil</button>
+    <button class="tab-switch-btn" id="tab-results-btn" onclick="switchTab('results')">📊 Résultats &amp; tableaux</button>
+  </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="main">
+  <div id="profile-tab">
+    <div id="no-player" class="no-player">
+      <div class="np-icon">👾</div>
+      <div class="np-title hud">Sélectionnez votre joueur</div>
+      <div class="np-sub">Choisissez votre pseudo ci-dessus pour voir votre classement, vos points et le programme</div>
+    </div>
+    <div id="player-view" style="display:none"></div>
+  </div>
+  <div id="results-tab" style="display:none">
+    <div id="results-standings"></div>
+    <div class="subtab-wrap" id="res-subtab-bar" style="display:none">
+      <button class="subtab-btn on" id="res-subtab-tables-btn" onclick="switchResSubtab('tables')"><span class="subtab-ico">📋</span> Tableaux de classement</button>
+      <button class="subtab-btn" id="res-subtab-games-btn" onclick="switchResSubtab('games')"><span class="subtab-ico">🎮</span> Résultats des jeux</button>
+      <button class="subtab-btn" id="res-subtab-palmares-btn" onclick="switchResSubtab('palmares')"><span class="subtab-ico">🏆</span> Palmarès</button>
+    </div>
+    <div id="res-tables-view"></div>
+    <div id="res-games-view" style="display:none"></div>
+    <div id="res-palmares-view" style="display:none"></div>
+  </div>
+</div>
+
+<!-- ── FAB REFRESH ── -->
+<button class="fab" id="fab-btn" onclick="doRefresh()" title="Actualiser">↻</button>
+
+<script>
+// ─── CONSTANTS ─────────────────────────────────────────────────────────────
+const LS_KEY = 'nexusCupV3';
+const COLORS  = ['c0','c1','c2','c3','c4','c5','c6','c7'];
+const AVC     = ['av0','av1','av2','av3','av4','av5','av6','av7'];
+const PC      = ['var(--p1)','var(--p2)','var(--p3)','var(--p4)'];
+const PHASE_NAMES_DEFAULT = ['Seeding','Duos','Groupes','Finale'];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let S = null;
+let selected = null; // currently selected player name
+let activeTab = 'profile'; // 'profile' | 'results'
+let resSubtab = 'tables'; // 'tables' | 'games'
+
+function loadS() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    S = raw ? JSON.parse(raw) : null;
+  } catch(e) { S = null; }
+  if (!S || !S.players) {
+    S = { meta:{name:'Nexus Cup'}, players:[], duos:[], bracket:{mode:'auto',rounds:[]}, phases:[
+      {name:'Phase 1',time:'—',status:'pending',pts:{},seeding:[],games:[]},
+      {name:'Phase 2',time:'—',status:'pending',pts:{},games:[]},
+      {name:'Phase 3',time:'—',status:'pending',pts:{},games:[]},
+      {name:'Phase 4',time:'—',status:'pending',pts:{},games:[]},
+    ]};
+  }
+  // Ensure phases array has 4 entries
+  while (S.phases.length < 4) S.phases.push({name:`Phase ${S.phases.length+1}`,time:'—',status:'pending',pts:{},games:[]});
+  S.phases.forEach(ph => {
+    if (!ph.pts)   ph.pts   = {};
+    if (!ph.games) ph.games = [];
+  });
+}
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────
+function ci(p)  { const i = S.players.indexOf(p); return COLORS[i >= 0 ? i%8 : 0]; }
+function ai(p)  { const i = S.players.indexOf(p); return AVC[i >= 0 ? i%8 : 0]; }
+function ini(p) { return (p||'?').slice(0,2).toUpperCase(); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function getTotals() {
+  const t = {};
+  S.players.forEach(p => {
+    t[p] = S.phases.reduce((sum, ph) => sum + (Number(ph.pts[p]) || 0), 0);
+  });
+  return t;
+}
+function getRanked() {
+  const totals = getTotals();
+  return [...S.players].sort((a,b) => totals[a] - totals[b]);
+}
+function getMyRankInPhase(player, pi) {
+  const ph = S.phases[pi];
+  const v = ph.pts[player];
+  if (v === undefined || v === null || v === '') return null;
+  const players = S.players.filter(p => ph.pts[p] !== undefined && ph.pts[p] !== null && ph.pts[p] !== '');
+  const ranked  = [...players].sort((a,b) => (ph.pts[a]||999) - (ph.pts[b]||999));
+  return ranked.indexOf(player) + 1;
+}
+function getValidatedCount() {
+  let v = 0;
+  S.phases.forEach(ph => ph.games.forEach(g => { if (g.validated) v++; }));
+  return v;
+}
+function getTotalGames() {
+  return S.phases.reduce((s,ph) => s + ph.games.length, 0);
+}
+function getDuo(player) {
+  const d = S.duos?.find(d => d.includes(player));
+  return d ? d.find(x => x !== player) : null;
+}
+function getGroups() {
+  const n = S.players.length;
+  const seeded = S.phases[0]?.seeding?.length ? S.phases[0].seeding : [...S.players];
+  if (n <= 4) return [seeded];
+  const a = [], b = [];
+  seeded.forEach((p, i) => (i % 2 === 0 ? a : b).push(p));
+  return [a, b];
+}
+// ─── V11: MON ÉQUIPE (duo + groupe, détecté dynamiquement par phase) ───────
+function renderTeamCard(p) {
+  const partner = getDuo(p);
+  const groups = getGroups();
+  const myGroupArr = groups.find(g => g.includes(p));
+  const groupMates = myGroupArr ? myGroupArr.filter(x => x !== p) : [];
+  const rows = [];
+  S.phases.forEach((ph, pi) => {
+    const hasDuo = ph.games.some(g => g.type === 'duo_rank' || g.type === 'duo_score');
+    const hasGroup = ph.games.some(g => g.type === 'group_score' || g.type === 'group_kills');
+    if (hasDuo && partner) rows.push({icon:'🤝', label:`Phase ${pi+1} — Duo`, val: partner});
+    if (hasGroup && groupMates.length) rows.push({icon:'👥', label:`Phase ${pi+1} — Groupe`, val: groupMates.join(', ')});
+  });
+  if (!rows.length) return '';
+  return `<div class="section"><div class="sec-title">🤝 Ton équipe</div>
+    <div class="team-card">
+      ${rows.map(r => `<div class="team-row"><span class="team-ico">${r.icon}</span><span class="team-label">${esc(r.label)}</span><span class="team-val">${esc(r.val)}</span></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ─── V14: MES MATCHS (planning Round Robin / Swiss généré côté admin) ──────
+function bracketFormatLabel() {
+  const n = S.duos?.length || 0;
+  const mode = S.bracket?.mode || 'auto';
+  const fmt = mode === 'auto' ? (n >= 5 ? 'swiss' : 'rr') : mode;
+  return fmt === 'rr' ? 'Round Robin' : 'Swiss';
+}
+function renderMatchesCard(p) {
+  const rounds = S.bracket?.rounds || [];
+  const duos = S.duos || [];
+  if (!rounds.length || !duos.length) return '';
+  const myDuoIdx = duos.findIndex(d => d.includes(p));
+  if (myDuoIdx === -1) return '';
+  const rows = [];
+  rounds.forEach((rd, ri) => {
+    rd.matches.forEach(m => {
+      if (m.a !== myDuoIdx && m.b !== myDuoIdx) return;
+      if (m.b === -1) { rows.push({ri, label: rd.label, bye:true}); return; }
+      const oppIdx = m.a === myDuoIdx ? m.b : m.a;
+      const opp = duos[oppIdx];
+      const done = m.winner !== null && m.winner !== undefined;
+      const won = done && m.winner === myDuoIdx;
+      rows.push({ri, label: rd.label, opp: `${opp[0]} & ${opp[1]}`, done, won});
+    });
+  });
+  if (!rows.length) return '';
+  const fmt = bracketFormatLabel();
+  return `<div class="section"><div class="sec-title">🎲 Mes matchs — ${esc(fmt)}</div>
+    <div class="team-card">
+      ${rows.map(r => r.bye
+        ? `<div class="team-row"><span class="team-ico">😴</span><span class="team-label">${esc(r.label)}</span><span class="team-val" style="color:var(--mut2)">Exempt ce tour</span></div>`
+        : `<div class="team-row"><span class="team-ico">${r.done ? (r.won?'✅':'❌') : '⏳'}</span><span class="team-label">${esc(r.label)}</span><span class="team-val">${esc(r.opp)}${r.done ? (r.won?' · Victoire':' · Défaite') : ' · À venir'}</span></div>`
+      ).join('')}
+    </div>
+  </div>`;
+}
+
+// ─── HEADER ────────────────────────────────────────────────────────────────
+function renderHeader() {
+  document.getElementById('hdr-name').textContent = (S.meta?.name || 'Nexus Cup').toUpperCase();
+
+  const tv = getValidatedCount(), tg = getTotalGames();
+  const pct = tg ? Math.round((tv/tg)*100) : 0;
+  document.getElementById('gp-pct').textContent = pct + '%';
+  document.getElementById('gp-fill').style.width = pct + '%';
+
+  // Active phase
+  const activeIdx = S.phases.findIndex(ph => ph.status !== 'done');
+  const phaseLabel = activeIdx >= 0 ? `P${activeIdx+1} · ${S.phases[activeIdx].time||''}` : 'Terminé';
+  document.getElementById('hdr-phase').textContent = phaseLabel;
+
+  // Phase track
+  const track = document.getElementById('phase-track');
+  let html = '';
+  S.phases.forEach((ph, i) => {
+    const done   = ph.status === 'done';
+    const active = !done && i === activeIdx;
+    if (i > 0) {
+      html += `<div class="pt-seg"><div class="pt-seg-fill" style="width:${done?100:0}%"></div></div>`;
+    }
+    html += `<div class="pt-node-wrap">
+      <div class="pt-node ${done?'done':active?'active':''}"></div>
+      <div class="pt-label ${done?'done':active?'active':''}">P${i+1}</div>
+    </div>`;
+  });
+  track.innerHTML = html;
+
+  // Phase color legend
+  const legend = document.getElementById('phase-legend');
+  legend.innerHTML = S.phases.map((ph,i) =>
+    `<div class="pl-item"><div class="pl-dot" style="background:${PC[i]}"></div>P${i+1} · ${esc(ph.name||'Phase '+(i+1))}</div>`
+  ).join('');
+}
+
+// ─── PLAYER SELECTOR ───────────────────────────────────────────────────────
+function renderSelector() {
+  const grid = document.getElementById('ps-grid');
+  if (!S.players.length) {
+    grid.innerHTML = '<span style="font-size:12px;color:var(--mut)">Aucun joueur — lancez le tournoi depuis le panel admin.</span>';
+    return;
+  }
+  grid.innerHTML = S.players.map(p =>
+    `<button class="ps-btn ${p===selected?'on':''}${ci(p)?` ${ci(p)}`:''}" onclick="selectPlayer('${esc(p).replace(/'/g,"\\'")}')">
+      <div class="ps-av ${ai(p)}">${ini(p)}</div>${esc(p)}
+    </button>`
+  ).join('');
+}
+
+// ─── SELECT PLAYER ─────────────────────────────────────────────────────────
+function selectPlayer(name) {
+  selected = name;
+  renderSelector();
+  document.getElementById('no-player').style.display = 'none';
+  document.getElementById('player-view').style.display = 'block';
+  renderPlayerView();
+  sendHeartbeat();
+  beep(600, .08);
+}
+
+// ─── FULL PLAYER VIEW ──────────────────────────────────────────────────────
+function renderPlayerView() {
+  if (!selected || !S.players.includes(selected)) {
+    document.getElementById('no-player').style.display = 'block';
+    document.getElementById('player-view').style.display = 'none';
+    return;
+  }
+
+  const p       = selected;
+  const totals  = getTotals();
+  const ranked  = getRanked();
+  const myRank  = ranked.indexOf(p) + 1;
+  const myTotal = totals[p] || 0;
+  const n       = S.players.length;
+  const partner = getDuo(p);
+  const phPts   = S.phases.map(ph => ph.pts[p] !== undefined && ph.pts[p] !== '' ? ph.pts[p] : null);
+  const phRanks = S.phases.map((ph, i) => getMyRankInPhase(p, i));
+  const phasesPlayed = phPts.filter(v => v !== null).length;
+  const leaderTotal  = totals[ranked[0]] || 0;
+  const gapToLeader  = myRank > 1 ? myTotal - leaderTotal : 0;
+  const gapAbove     = myRank > 1 ? myTotal - (totals[ranked[myRank-2]] || 0) : null;
+  const closeRace     = gapAbove !== null && gapAbove <= 2;
+
+  // Rank color
+  const rc = myRank===1?'var(--gold)':myRank===2?'var(--silver)':myRank===3?'var(--bronze)':'var(--txt)';
+  const rankIcon = myRank===1?'🥇':myRank===2?'🥈':myRank===3?'🥉':'';
+
+  // All games flat
+  const allGames = [];
+  S.phases.forEach((ph,pi) => ph.games.forEach(g => allGames.push({ph:pi,g,name:g.name,sub:g.notes||'',done:!!g.validated,emoji:g.emoji||'🎮',time:(ph.time||'').split(' ')[0]})));
+  const nextIdx = allGames.findIndex(ag => !ag.done);
+
+  // Best / worst phase
+  const playedPts = phPts.map((v,i) => v !== null ? {v:Number(v),i} : null).filter(Boolean);
+  const bestPhase  = playedPts.length ? playedPts.reduce((b,x) => x.v < b.v ? x : b) : null;
+  const worstPhase = playedPts.length ? playedPts.reduce((b,x) => x.v > b.v ? x : b) : null;
+
+  // Scenarios
+  const scenarios = buildScenarios(p, myRank, myTotal, totals, ranked, n, phasesPlayed);
+
+  // Perf bar: lower pts = better → invert: % = (maxPts - myPts) / maxPts * 100
+  const phBars = S.phases.map((ph, i) => {
+    const v = phPts[i];
+    if (v === null) return null;
+    const allV = S.players.map(pl => Number(ph.pts[pl])||0).filter(x=>x>0);
+    if (!allV.length) return 0;
+    const maxV = Math.max(...allV);
+    const minV = Math.min(...allV);
+    const range = maxV - minV || 1;
+    // closer to min = better (100%), closer to max = worse (0%)
+    return Math.round(((maxV - Number(v)) / range) * 100);
+  });
+
+  let html = '';
+
+  // ── HERO CARD ──────────────────────────────────
+  html += `<div class="hero-card${closeRace?' close-race':''}">
+    <div class="hero-top">
+      <div class="hero-av ${ai(p)}" style="width:58px;height:58px;font-size:20px">${ini(p)}</div>
+      <div class="hero-info">
+        <div class="hero-name">${esc(p)}</div>
+        <div class="hero-sub">
+          ${partner ? `<span class="badge b-duo">Duo: ${esc(partner)}</span>` : ''}
+          <span style="color:var(--mut)">${phasesPlayed}/4 phases jouées</span>
+          ${myRank===1?'<span style="color:var(--lime);font-weight:700;font-size:12px">👑 EN TÊTE</span>':''}
+          ${closeRace?`<span class="badge b-close">⚡ Course serrée — ${gapAbove} pt${gapAbove>1?'s':''} de ${esc(ranked[myRank-2])}</span>`:''}
+        </div>
+      </div>
+      <div class="hero-rank-block">
+        <div class="hero-rank-num${myRank===1?' crown-anim':''}" style="color:${rc}">${rankIcon||'#'+myRank}${renderRankDelta(p, myRank)}</div>
+        <div class="hero-rank-label">classement</div>
+      </div>
+    </div>
+    <div class="hero-scores">
+      <div class="hs-item" style="--ac:var(--lime)">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--lime)"></div>
+        <div class="hs-label">Total</div>
+        <div class="hs-val hs-count" style="color:var(--lime)" data-target="${myTotal}">0</div>
+        <div class="hs-sub">pts cumulés</div>
+      </div>
+      ${S.phases.map((ph,i) => {
+        const v = phPts[i];
+        const color = [PC[0],PC[1],PC[2],PC[3]][i];
+        return `<div class="hs-item">
+          <div style="position:absolute;top:0;left:0;right:0;height:2px;background:${color}"></div>
+          <div class="hs-label">P${i+1}</div>
+          <div class="hs-val" style="color:${v!==null?color:'var(--mut)'}">${v !== null ? v : '—'}</div>
+          <div class="hs-sub">${phRanks[i] ? phRanks[i]+'e' : ''}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+
+  // ── LEADERBOARD ──────────────────────────────
+  html += `<div class="section"><div class="sec-title">Classement général</div>`;
+  if (ranked.length >= 2) {
+    const podOrder2 = ranked.length >= 3 ? [1,0,2] : [1,0];
+    const podEmoji2 = ['🥇','🥈','🥉'];
+    const podColors2 = ['var(--gold)','var(--silver)','var(--bronze)'];
+    const podSizes2  = [42,34,28];
+    html += `<div class="card" style="padding:6px 10px 2px">
+      <div class="podium">
+        ${podOrder2.map(ri => {
+          const pl = ranked[ri];
+          if (!pl) return '';
+          const isMe2 = pl === p;
+          return `<div class="pod-slot">
+            <div class="pod-emoji">${podEmoji2[ri]}</div>
+            <div class="pod-av ${ai(pl)}" style="width:${podSizes2[ri]}px;height:${podSizes2[ri]}px;font-size:${ri===0?14:11}px;${isMe2?'box-shadow:0 0 14px rgba(200,255,62,.4)':''}">${ini(pl)}</div>
+            <div class="pod-name" style="color:${isMe2?'var(--lime)':'var(--txt)'};font-size:12px">${esc(pl)}</div>
+            <div class="pod-pts" style="color:${podColors2[ri]};font-size:14px">${totals[pl]||0}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+  html += `
+    <div class="card" style="padding:0;overflow:hidden">
+    ${ranked.map((pl, idx) => {
+      const isMe = pl === p;
+      const plTotal = totals[pl];
+      const delta   = plTotal - myTotal;
+      const rc2 = idx===0?'lb-r1':idx===1?'lb-r2':idx===2?'lb-r3':'lb-rn';
+      const ptc = idx===0?'var(--gold)':idx===1?'var(--silver)':idx===2?'var(--bronze)':'var(--txt)';
+      const duo2 = getDuo(pl);
+      return `<div class="lb-item ${isMe?'me':''}" style="animation-delay:${Math.min(idx*0.035,0.4)}s">
+        <div class="lb-rb ${rc2}">${idx+1}</div>
+        <div class="lb-av ${ai(pl)}">${ini(pl)}</div>
+        <div class="lb-info">
+          <div class="lb-name">${esc(pl)}</div>
+          ${duo2?`<div class="lb-duo">Duo: ${esc(duo2)}</div>`:''}
+        </div>
+        <div class="lb-pts-mini">
+          ${S.phases.map((ph,pi)=>{
+            const has = ph.pts[pl]!==undefined&&ph.pts[pl]!=='';
+            return `<div class="lb-pt-mini ${has?'set':''}" style="border-top-color:${has?PC[pi]:'var(--line2)'}" title="P${pi+1} · ${esc(ph.name||'')}">${has?ph.pts[pl]:'—'}</div>`;
+          }).join('')}
+        </div>
+        <div class="lb-total hs-count" style="color:${ptc}" data-target="${plTotal}">0</div>
+        ${isMe
+          ? '<div class="lb-you-tag">📍 VOUS</div>'
+          : `<div class="lb-gap ${delta<0?'gap-up':'gap-dn'}">${delta>0?'+'+delta:delta}</div>`}
+      </div>`;
+    }).join('')}
+    </div></div>`;
+
+  // ── PHASE BREAKDOWN + STATS ───────────────────
+  html += `<div class="g2" style="margin-bottom:0">
+    <div class="section" style="margin-bottom:0">
+      <div class="sec-title">Détail par phase</div>
+      <div class="card">
+        ${S.phases.map((ph,i) => {
+          const v = phPts[i];
+          const color = [PC[0],PC[1],PC[2],PC[3]][i];
+          const rk = phRanks[i];
+          return `<div class="pb-row">
+            <div class="pb-ph-dot" style="background:${color}"></div>
+            <div>
+              <div class="pb-ph-name">${esc(ph.name||'Phase '+(i+1))}</div>
+              <div class="pb-ph-sub">${ph.games.map(g=>g.emoji+' '+g.name).join(' · ')||'—'}</div>
+            </div>
+            <div class="pb-pts" style="color:${v!==null?color:'var(--mut)'}">${v!==null?v:'—'}</div>
+            <div class="pb-rank-tag">${rk?rk+'e':''}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="section" style="margin-bottom:0">
+      <div class="sec-title">Stats</div>
+      <div class="card">
+        <div class="mini-grid">
+          <div class="ms"><div class="ms-l">Phases jouées</div><div class="ms-v">${phasesPlayed}<span style="font-size:12px;color:var(--mut)">/4</span></div></div>
+          <div class="ms"><div class="ms-l">Meilleure P.</div><div class="ms-v" style="color:var(--lime)">${bestPhase!==null?'P'+(bestPhase.i+1):'—'}</div><div class="ms-s">${bestPhase!==null?bestPhase.v+' pts':''}</div></div>
+          <div class="ms"><div class="ms-l">Écart leader</div><div class="ms-v" style="color:${gapToLeader===0?'var(--lime)':'var(--red)'};font-size:${gapToLeader>9?'16px':'19px'}">${myRank===1?'👑':gapToLeader>0?'+'+gapToLeader:'—'}</div><div class="ms-s">${myRank===1?'vous menez':'pts derrière '+esc(ranked[0])}</div></div>
+          <div class="ms"><div class="ms-l">Rang</div><div class="ms-v" style="color:${rc}">${myRank===1?'🥇':myRank===2?'🥈':myRank===3?'🥉':'#'+myRank}</div><div class="ms-s">sur ${n} joueurs</div></div>
+        </div>
+        ${playedPts.length ? `<div class="sec-title" style="font-size:9px;margin:10px 0 8px;letter-spacing:.12em">Performance</div>
+        ${S.phases.map((ph,i) => {
+          const bar = phBars[i];
+          if (bar === null) return '';
+          return `<div class="sbar-row">
+            <div class="sbar-label">P${i+1}</div>
+            <div class="sbar-track"><div class="sbar-fill" style="width:${Math.max(4,bar)}%;background:${PC[i]}"></div></div>
+            <div class="sbar-val" style="color:${PC[i]}">${phPts[i]}</div>
+          </div>`;
+        }).join('')}` : `<div style="color:var(--mut);font-size:12px;padding:8px 0">Aucun score encore.</div>`}
+      </div>
+    </div>
+  </div>`;
+
+  // ── V11: MON ÉQUIPE ────────────────────────────
+  html += renderTeamCard(p);
+  html += renderMatchesCard(p);
+
+  // ── ACHIEVEMENTS ──────────────────────────────
+  const myAch = computeAchievements(p);
+  if (myAch.length) {
+    html += `<div class="section"><div class="sec-title">🏅 Vos badges</div>
+      <div class="ach-grid">
+        ${myAch.map(a => `<div class="ach-badge"><div class="ach-ico">${a.ico}</div><div><div class="ach-title">${esc(a.title)}</div><div class="ach-sub">${esc(a.sub)}</div></div></div>`).join('')}
+      </div></div>`;
+  }
+
+  // ── V9: RANK EVOLUTION SPARKLINE ──────────────
+  const rankChart = renderRankChart(p);
+  if (rankChart) {
+    html += `<div class="section"><div class="sec-title">📈 Évolution de votre classement</div>${rankChart}</div>`;
+  }
+
+  // ── MY GAME-BY-GAME RESULTS ───────────────────
+  html += renderMyGameResults(p);
+
+  // ── GAME SCHEDULE (groupé par phase) ─────────
+  html += `<div class="section" style="margin-top:16px">
+    <div class="sec-title">Programme des jeux</div>
+    ${S.phases.map((ph, pi) => {
+      const phGames = allGames.filter(ag => ag.ph === pi);
+      if (!phGames.length) return '';
+      const remaining = phGames.filter(ag => !ag.done).length;
+      return `<div class="game-phase-group">
+        <div class="game-phase-head" style="border-left-color:${PC[pi]}">
+          <span class="game-phase-dot" style="background:${PC[pi]}"></span>
+          <span class="game-phase-title">P${pi+1} · ${esc(ph.name||'Phase '+(pi+1))}</span>
+          <span class="game-phase-count">${remaining>0?remaining+' restant'+(remaining>1?'s':''):'terminée'}</span>
+        </div>
+        ${phGames.map((ag) => {
+          const idx = allGames.indexOf(ag);
+          const isNext = idx === nextIdx;
+          return `<div class="game-row ${ag.done?'done':isNext?'next':''}" style="animation-delay:${Math.min(idx*0.03,0.35)}s">
+            <div class="game-emoji">${ag.emoji}</div>
+            <div class="game-info">
+              <div class="game-name">${esc(ag.name)}</div>
+              <div class="game-sub">${esc(ag.sub)}</div>
+            </div>
+            <div class="game-time">${esc(ag.time)}</div>
+            <div class="game-status">
+              ${ag.done ? '<div class="gs-done">✓ OK</div>' : isNext ? '<div class="gs-next">→ NEXT</div>' : '<div class="gs-wait">WAIT</div>'}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }).join('')}
+  </div>`;
+
+  // ── SCENARIOS ────────────────────────────────
+  if (scenarios.length && S.phases[3].status !== 'done') {
+    html += `<div class="section">
+      <div class="sec-title">Scénarios de victoire</div>
+      ${scenarios.map(sc =>
+        `<div class="sc-card" style="border-left-color:${sc.color}">
+          <div class="sc-title" style="color:${sc.color}">${sc.title}</div>
+          <div class="sc-desc">${sc.desc}</div>
+        </div>`
+      ).join('')}
+    </div>`;
+  }
+
+  // ── PODIUM (if finale done) ───────────────────
+  if (S.phases[3].status === 'done') {
+    const grand = {};
+    S.players.forEach(pl => { grand[pl] = S.phases.reduce((s,ph) => s+(Number(ph.pts[pl])||0),0); });
+    const finalRanked = [...S.players].sort((a,b) => grand[a]-grand[b]);
+    const podOrder = finalRanked.length >= 3 ? [1,0,2] : finalRanked.length === 2 ? [1,0] : [0];
+    const podEmoji = ['🥇','🥈','🥉'];
+    const podColors = ['var(--gold)','var(--silver)','var(--bronze)'];
+    const podSizes  = [48,38,32];
+    html += `<div class="section">
+      <div class="sec-title">🏆 Résultat final</div>
+      <div class="card">
+        <div class="podium">
+          ${podOrder.map(ri => {
+            const pl = finalRanked[ri];
+            if (!pl) return '';
+            const isMe = pl === p;
+            return `<div class="pod-slot">
+              <div class="pod-emoji">${podEmoji[ri]}</div>
+              <div class="pod-av ${ai(pl)}" style="width:${podSizes[ri]}px;height:${podSizes[ri]}px;font-size:${ri===0?16:13}px;${isMe?'box-shadow:0 0 16px rgba(200,255,62,.4)':''}">${ini(pl)}</div>
+              <div class="pod-name" style="color:${isMe?'var(--lime)':'var(--txt)'}">${esc(pl)}</div>
+              <div class="pod-pts" style="color:${podColors[ri]}">${grand[pl]}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('player-view').innerHTML = html;
+  animateCounts();
+}
+
+// ─── COUNT-UP ANIMATION ──────────────────────────────────────────────────────
+function animateCounts() {
+  document.querySelectorAll('.hs-count').forEach(el => {
+    const target = Number(el.dataset.target) || 0;
+    const dur = 650;
+    const start = performance.now();
+    function step(now) {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(eased * target);
+      if (p < 1) requestAnimationFrame(step);
+      else el.textContent = target;
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+// ─── SCENARIO BUILDER ──────────────────────────────────────────────────────
+function buildScenarios(p, myRank, myTotal, totals, ranked, n, phasesPlayed) {
+  const sc = [];
+  const remaining = 4 - phasesPlayed;
+
+  if (myRank === 1) {
+    const gap2nd = myRank < n ? myTotal - (totals[ranked[1]]||0) : 0;
+    sc.push({color:'var(--gold)',title:'👑 Maintenir la tête',
+      desc:`Tu mènes avec ${myTotal} pts. Écart avec le 2e : ${gap2nd>0?'+':''}${gap2nd} pts. ${remaining} phase(s) restante(s) — garde ta régularité.`});
+  } else {
+    const leader = ranked[0];
+    const gap = myTotal - (totals[leader]||0);
+    const phasesLeft = 4 - phasesPlayed;
+    sc.push({color:'var(--cyan)',title:'🚀 Scénario remontée',
+      desc:`${gap} pts de retard sur ${esc(leader)}. Il reste ${phasesLeft} phase(s) — chaque jeu peut tout changer. Vise le top à chaque fois.`});
+    if (myRank === 2) {
+      sc.push({color:'var(--lime)',title:'⚡ Tu es 2e — une phase suffit',
+        desc:`Un seul excellent résultat peut suffire à passer en tête. Concentre-toi sur les jeux où tu excelles.`});
+    }
+  }
+
+  if (remaining > 0) {
+    sc.push({color:'var(--orange)',title:'⏱ Phases restantes',
+      desc:`${remaining} phase(s) non jouée(s). Le classement final n'est pas encore fixé — tout peut basculer jusqu'au dernier jeu.`});
+  }
+
+  return sc;
+}
+
+// ─── VIEW TAB SWITCH ───────────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('tab-profile-btn').classList.toggle('on', tab === 'profile');
+  document.getElementById('tab-results-btn').classList.toggle('on', tab === 'results');
+  document.getElementById('profile-tab').style.display = tab === 'profile' ? '' : 'none';
+  document.getElementById('results-tab').style.display = tab === 'results' ? '' : 'none';
+  if (tab === 'results') renderResultsView();
+}
+
+// ─── RESULTS & TABLES VIEW (public, no player selection required) ─────────
+function renderResultsView() {
+  const standingsEl = document.getElementById('results-standings');
+  const barEl = document.getElementById('res-subtab-bar');
+  if (!S.players.length) {
+    barEl.style.display = 'none';
+    document.getElementById('res-tables-view').innerHTML = '';
+    document.getElementById('res-games-view').innerHTML = '';
+    standingsEl.innerHTML = `<div class="no-player">
+      <div class="np-icon">📊</div>
+      <div class="np-title hud">Aucune donnée pour l'instant</div>
+      <div class="np-sub">Les résultats et tableaux apparaîtront ici dès que le tournoi sera lancé.</div>
+    </div>`;
+    return;
+  }
+  barEl.style.display = 'flex';
+  const totals = getTotals();
+  const ranked = getRanked();
+
+  // ── GLOBAL STANDINGS (always visible, top of both sub-views) ──
+  standingsEl.innerHTML = `<div class="section"><div class="sec-title">🏆 Classement général</div>
+    <div class="card" style="padding:0;overflow:hidden">
+    ${ranked.map((pl, idx) => {
+      const isMe = pl === selected;
+      const rc2 = idx===0?'lb-r1':idx===1?'lb-r2':idx===2?'lb-r3':'lb-rn';
+      const ptc = idx===0?'var(--gold)':idx===1?'var(--silver)':idx===2?'var(--bronze)':'var(--txt)';
+      const duo2 = getDuo(pl);
+      return `<div class="lb-item ${isMe?'me':''}">
+        <div class="lb-rb ${rc2}">${idx+1}</div>
+        <div class="lb-av ${ai(pl)}">${ini(pl)}</div>
+        <div class="lb-info">
+          <div class="lb-name">${esc(pl)}</div>
+          ${duo2?`<div class="lb-duo">Duo: ${esc(duo2)}</div>`:''}
+        </div>
+        <div class="lb-pts-mini">
+          ${S.phases.map(ph=>`<div class="lb-pt-mini ${ph.pts[pl]!==undefined&&ph.pts[pl]!==''?'set':''}">${ph.pts[pl]!==undefined&&ph.pts[pl]!==''?ph.pts[pl]:'—'}</div>`).join('')}
+        </div>
+        <div class="lb-total" style="color:${ptc}">${totals[pl]}</div>
+        ${isMe ? '<div class="lb-you-tag">VOUS</div>' : ''}
+      </div>`;
+    }).join('')}
+    </div></div>`;
+
+  renderResTablesView();
+  renderResGamesView();
+}
+
+// Bannière de phase, réutilisée par les 2 sous-vues pour bien distinguer chaque phase
+function phaseBanner(ph, pi) {
+  const color = PC[pi] || 'var(--mut2)';
+  return `<div class="res-phase-banner" style="border-left-color:${color}">
+    <div class="res-phase-num" style="color:${color};box-shadow:inset 0 0 0 1px ${color}55">P${pi+1}</div>
+    <div>
+      <div class="res-phase-title" style="color:${color}">${esc(ph.name||'Phase '+(pi+1))}</div>
+      <div class="res-phase-sub">${esc(ph.time||'Horaire non défini')}</div>
+    </div>
+    <div class="res-phase-flag">${ph.status==='done'?'<span class="gs-done">✓ Terminé</span>':'<span class="gs-wait">En cours / à venir</span>'}</div>
+  </div>`;
+}
+
+// ── SOUS-VUE 1 : TABLEAUX DE CLASSEMENT (matrice joueurs × jeux par phase) ──
+function renderResTablesView() {
+  let html = `<div class="res-section-lead">Le tableau ci-dessous récapitule, pour chaque phase, les points obtenus par jeu ainsi que le total et le rang de chaque joueur.</div>`;
+  S.phases.forEach((ph, pi) => {
+    html += `<div class="res-phase-block">${phaseBanner(ph, pi)}`;
+    if (!ph.games.length) {
+      html += `<div class="card res-empty">Aucun jeu configuré pour cette phase.</div>`;
+    } else {
+      html += renderPhaseMatrixTable(pi);
+    }
+    html += `</div>`;
+  });
+  document.getElementById('res-tables-view').innerHTML = html;
+}
+
+// ── SOUS-VUE 2 : RÉSULTATS DÉTAILLÉS DE CHAQUE JEU ──
+function renderResGamesView() {
+  let html = `<div class="res-section-lead">Détail jeu par jeu : scores bruts, classements et points attribués pour chaque épreuve de chaque phase.</div>`;
+  S.phases.forEach((ph, pi) => {
+    html += `<div class="res-phase-block">${phaseBanner(ph, pi)}`;
+    if (!ph.games.length) {
+      html += `<div class="card res-empty">Aucun jeu configuré pour cette phase.</div>`;
+    } else {
+      ph.games.forEach((g, gi) => { html += renderGameCard(pi, gi, g); });
+    }
+    html += `</div>`;
+  });
+  document.getElementById('res-games-view').innerHTML = html;
+}
+
+// ─── RESULTS SUB-TAB SWITCH ─────────────────────────────────────────────────
+function switchResSubtab(tab) {
+  resSubtab = tab;
+  document.getElementById('res-subtab-tables-btn').classList.toggle('on', tab === 'tables');
+  document.getElementById('res-subtab-games-btn').classList.toggle('on', tab === 'games');
+  document.getElementById('res-subtab-palmares-btn').classList.toggle('on', tab === 'palmares');
+  document.getElementById('res-tables-view').style.display = tab === 'tables' ? '' : 'none';
+  document.getElementById('res-games-view').style.display = tab === 'games' ? '' : 'none';
+  document.getElementById('res-palmares-view').style.display = tab === 'palmares' ? '' : 'none';
+  if (tab === 'palmares') renderPalmares();
+}
+
+// ─── PHASE MATRIX TABLE (Joueur × Jeux + Total + Rang) ─────────────────────
+function renderPhaseMatrixTable(pi) {
+  const ph = S.phases[pi];
+  const players = S.players;
+  const games = ph.games;
+  if (!players.length) return '';
+
+  const totals = {};
+  players.forEach(p => { totals[p] = (ph.pts[p] !== undefined && ph.pts[p] !== '') ? Number(ph.pts[p]) : null; });
+  const anyTotal = players.some(p => totals[p] !== null);
+  const rankMap = {};
+  if (anyTotal) {
+    const withTotals = players.filter(p => totals[p] !== null);
+    [...withTotals].sort((a,b) => totals[a]-totals[b]).forEach((p, idx) => { rankMap[p] = idx+1; });
+  }
+
+  const rows = players.map(p => {
+    const isMe = p === selected;
+    const cells = games.map(g => {
+      const r = getPlayerGameResult(p, g);
+      return `<td class="mono">${r ? r.pts : '—'}</td>`;
+    }).join('');
+    const tot = totals[p];
+    const rk = rankMap[p];
+    const rc = rk===1?'var(--gold)':rk===2?'var(--silver)':rk===3?'var(--bronze)':'var(--txt)';
+    return `<tr class="${isMe?'me':''}">
+      <td style="font-weight:600">${esc(p)}${isMe?' <span style="color:var(--lime);font-size:10px">(VOUS)</span>':''}</td>
+      ${cells}
+      <td class="mono mx-total" style="font-weight:700;color:var(--lime)">${tot!==null?tot:'—'}</td>
+      <td class="mono" style="font-weight:700;color:${rk?rc:'var(--mut)'}">${rk?(rk===1?'🥇':rk===2?'🥈':rk===3?'🥉':'#'+rk):'—'}</td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="card res-matrix-wrap" style="padding:0">
+    <table class="res-tbl res-matrix">
+      <thead><tr>
+        <th>Joueur</th>
+        ${games.map((g,gi)=>`<th title="${esc(g.name||'Jeu '+(gi+1))}">${g.emoji||'🎮'}&nbsp;J${gi+1}</th>`).join('')}
+        <th class="mx-total">Total</th>
+        <th>Rang</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+function renderGameCard(pi, gi, g) {
+  const statusBadge = g.validated ? '<span class="gs-done">✓ Validé</span>' : '<span class="gs-wait">En attente</span>';
+  let inner = `<div class="res-game-card">
+    <div class="res-game-head">
+      <div class="res-game-emoji">${g.emoji||'🎮'}</div>
+      <div class="res-game-name">${esc(g.name||'Jeu')}</div>
+      ${statusBadge}
+    </div>
+    ${g.notes ? `<div class="res-game-notes">${esc(g.notes)}</div>` : ''}`;
+
+  if (g.type === 'solo_score' || g.type === 'kills') inner += renderSoloScoreTable(g);
+  else if (g.type === 'solo_rank') inner += renderSoloRankTable(g);
+  else if (g.type === 'group_score' || g.type === 'group_kills') inner += renderGroupTable(g);
+  else if (g.type === 'duo_rank') inner += renderDuoRankTable(g);
+  else if (g.type === 'duo_score') inner += renderDuoScoreTable(g);
+  else if (g.type === 'bonus') inner += renderBonusInfoTable(g);
+
+  inner += `</div>`;
+  return inner;
+}
+
+function renderSoloScoreTable(g) {
+  const players = S.players;
+  const totals = {};
+  players.forEach(p => { totals[p] = (Array.isArray(g.scores[p]) ? g.scores[p] : []).reduce((a,b)=>a+(+b),0); });
+  const played = players.some(p => Array.isArray(g.scores[p]) && g.scores[p].some(v => Number(v) > 0));
+  if (!played) return `<div class="res-empty">Aucun score saisi.</div>`;
+  const ranked = [...players].sort((a,b) => totals[b]-totals[a]);
+  let h = `<table class="res-tbl"><thead><tr><th>#</th><th>Joueur</th><th>Score</th><th>Pts</th></tr></thead><tbody>`;
+  ranked.forEach((p, idx) => {
+    h += `<tr class="${p===selected?'me':''}"><td class="res-row-rank">${idx+1}</td><td>${esc(p)}</td><td class="mono">${totals[p]}</td><td class="mono" style="color:var(--lime);font-weight:700">${idx+1}</td></tr>`;
+  });
+  return h + '</tbody></table>';
+}
+
+function renderSoloRankTable(g) {
+  const players = S.players;
+  const withVal = players.map(p => ({p, v: g.scores[p] !== undefined && g.scores[p] !== '' ? Number(g.scores[p]) : null}));
+  if (!withVal.some(x => x.v !== null)) return `<div class="res-empty">Aucune position saisie.</div>`;
+  const sorted = [...withVal].sort((a,b) => {
+    if (a.v === null && b.v === null) return 0;
+    if (a.v === null) return 1;
+    if (b.v === null) return -1;
+    return a.v - b.v;
+  });
+  let h = `<table class="res-tbl"><thead><tr><th>Pos.</th><th>Joueur</th></tr></thead><tbody>`;
+  sorted.forEach(({p,v}) => {
+    h += `<tr class="${p===selected?'me':''}"><td class="res-row-rank">${v!==null?v:'—'}</td><td>${esc(p)}</td></tr>`;
+  });
+  return h + '</tbody></table>';
+}
+
+function renderGroupTable(g) {
+  const groups = getGroups();
+  let h = '';
+  groups.forEach((grp, grpi) => {
+    const scores = g.scores[grpi] || {};
+    const played = grp.some(p => Number(scores[p]) > 0);
+    if (groups.length > 1) h += `<div class="res-group-label">Groupe ${grpi+1}</div>`;
+    if (!played) { h += `<div class="res-empty">Aucun score saisi.</div>`; return; }
+    const ranked = [...grp].sort((a,b) => (scores[b]||0)-(scores[a]||0));
+    h += `<table class="res-tbl"><thead><tr><th>#</th><th>Joueur</th><th>Score</th><th>Pts</th></tr></thead><tbody>`;
+    ranked.forEach((p, idx) => {
+      h += `<tr class="${p===selected?'me':''}"><td class="res-row-rank">${idx+1}</td><td>${esc(p)}</td><td class="mono">${scores[p]||0}</td><td class="mono" style="color:var(--lime);font-weight:700">${idx+1}</td></tr>`;
+    });
+    h += '</tbody></table>';
+  });
+  return h || `<div class="res-empty">Aucun groupe configuré.</div>`;
+}
+
+function renderDuoRankTable(g) {
+  const duos = S.duos || [];
+  if (!duos.length) return `<div class="res-empty">Duos non configurés.</div>`;
+  const withVal = duos.map((d,di) => ({d, v: g.scores[di] !== undefined && g.scores[di] !== '' ? Number(g.scores[di]) : null}));
+  if (!withVal.some(x => x.v !== null)) return `<div class="res-empty">Aucun résultat saisi.</div>`;
+  const sorted = [...withVal].sort((a,b) => {
+    if (a.v === null && b.v === null) return 0;
+    if (a.v === null) return 1;
+    if (b.v === null) return -1;
+    return a.v - b.v;
+  });
+  let h = `<table class="res-tbl"><thead><tr><th>Pos.</th><th>Duo</th></tr></thead><tbody>`;
+  sorted.forEach(({d,v}) => {
+    const isMe = d.includes(selected);
+    h += `<tr class="${isMe?'me':''}"><td class="res-row-rank">${v!==null?v:'—'}</td><td>${esc(d[0])} &amp; ${esc(d[1])}</td></tr>`;
+  });
+  return h + '</tbody></table>';
+}
+
+function renderDuoScoreTable(g) {
+  const duos = S.duos || [];
+  if (!duos.length) return `<div class="res-empty">Duos non configurés.</div>`;
+  const totals = {};
+  let played = false;
+  duos.forEach((d, di) => {
+    let t = 0;
+    d.forEach(p => {
+      const arr = g.scores[di]?.[p] || [];
+      if (arr.some(v => Number(v) > 0)) played = true;
+      t += arr.reduce((a,b)=>a+(+b),0);
+    });
+    totals[di] = t;
+  });
+  if (!played) return `<div class="res-empty">Aucun score saisi.</div>`;
+  const order = [...Array(duos.length).keys()].sort((a,b) => totals[b]-totals[a]);
+  let h = `<table class="res-tbl"><thead><tr><th>#</th><th>Duo</th><th>Total</th><th>Pts</th></tr></thead><tbody>`;
+  order.forEach((di, idx) => {
+    const d = duos[di];
+    const isMe = d.includes(selected);
+    h += `<tr class="${isMe?'me':''}"><td class="res-row-rank">${idx+1}</td><td>${esc(d[0])} &amp; ${esc(d[1])}</td><td class="mono">${totals[di]}</td><td class="mono" style="color:var(--lime);font-weight:700">${idx+1}</td></tr>`;
+  });
+  return h + '</tbody></table>';
+}
+
+function renderBonusInfoTable(g) {
+  const w = g.scores?.winner;
+  if (!w) return `<div class="res-bonus">Pas encore joué.</div>`;
+  return `<div class="res-bonus">Gagnant : <strong style="color:var(--lime)">${esc(w)}</strong> — applique <strong style="color:var(--red)">−1 pt</strong> sur son total de phase.</div>`;
+}
+
+// ─── PER-PLAYER GAME-BY-GAME RESULTS (used in "Mon profil") ───────────────
+function getPlayerGameResult(p, g) {
+  if (g.type === 'solo_score' || g.type === 'kills') {
+    const players = S.players;
+    const played = players.some(pl => Array.isArray(g.scores[pl]) && g.scores[pl].some(v => Number(v) > 0));
+    if (!played) return null;
+    const totals = {};
+    players.forEach(pl => { totals[pl] = (Array.isArray(g.scores[pl]) ? g.scores[pl] : []).reduce((a,b)=>a+(+b),0); });
+    const ranked = [...players].sort((a,b) => totals[b]-totals[a]);
+    const rank = ranked.indexOf(p) + 1;
+    return {pts: rank, detail: `Score cumulé : ${totals[p]||0} · ${rank}${rank===1?'er':'e'} place`};
+  }
+  if (g.type === 'solo_rank') {
+    const v = g.scores[p];
+    if (v === undefined || v === '') return null;
+    return {pts: Number(v), detail: `${v}${Number(v)===1?'ère':'e'} position`};
+  }
+  if (g.type === 'group_score' || g.type === 'group_kills') {
+    const groups = getGroups();
+    const grpi = groups.findIndex(grp => grp.includes(p));
+    if (grpi < 0) return null;
+    const scores = g.scores[grpi] || {};
+    if (scores[p] === undefined) return null;
+    const grp = groups[grpi];
+    const ranked = [...grp].sort((a,b) => (scores[b]||0)-(scores[a]||0));
+    const rank = ranked.indexOf(p) + 1;
+    return {pts: rank, detail: `Score : ${scores[p]||0} · ${rank}${rank===1?'er':'e'} du groupe`};
+  }
+  if (g.type === 'duo_rank') {
+    const di = (S.duos||[]).findIndex(d => d.includes(p));
+    if (di < 0) return null;
+    const v = g.scores[di];
+    if (v === undefined || v === '') return null;
+    return {pts: Number(v), detail: `Duo classé ${v}${Number(v)===1?'er':'e'}`};
+  }
+  if (g.type === 'duo_score') {
+    const duos = S.duos || [];
+    const di = duos.findIndex(d => d.includes(p));
+    if (di < 0) return null;
+    const totals = {};
+    let played = false;
+    duos.forEach((d, i) => {
+      let t = 0;
+      d.forEach(pl => { const arr = g.scores[i]?.[pl]||[]; if (arr.some(v=>Number(v)>0)) played = true; t += arr.reduce((a,b)=>a+(+b),0); });
+      totals[i] = t;
+    });
+    if (!played) return null;
+    const order = [...Array(duos.length).keys()].sort((a,b) => totals[b]-totals[a]);
+    const rank = order.indexOf(di) + 1;
+    return {pts: rank, detail: `Total duo : ${totals[di]} · ${rank}${rank===1?'er':'e'} place`};
+  }
+  if (g.type === 'bonus') {
+    const w = g.scores?.winner;
+    if (!w) return null;
+    if (w === p) return {pts: -1, detail: `Bonus remporté — −1 pt appliqué`};
+    return {pts: 0, detail: `Bonus remporté par ${esc(w)}`};
+  }
+  return null;
+}
+
+function renderMyGameResults(p) {
+  let rows = '';
+  S.phases.forEach((ph, pi) => {
+    ph.games.forEach(g => {
+      const r = getPlayerGameResult(p, g);
+      if (!r) return;
+      rows += `<div class="pb-row">
+        <div class="pb-ph-dot" style="background:${PC[pi]||'var(--mut)'}"></div>
+        <div style="flex:1;min-width:0">
+          <div class="pb-ph-name">${g.emoji||'🎮'} ${esc(g.name||'Jeu')}</div>
+          <div class="pb-ph-sub">${esc(ph.name||'Phase '+(pi+1))} · ${r.detail}</div>
+        </div>
+        <div class="pb-pts" style="color:${PC[pi]||'var(--txt)'}">${r.pts>0?'+':''}${r.pts} pt${Math.abs(r.pts)>1?'s':''}</div>
+      </div>`;
+    });
+  });
+  if (!rows) return '';
+  return `<div class="section"><div class="sec-title">Mes résultats par jeu</div><div class="card">${rows}</div></div>`;
+}
+
+// ─── REFRESH ───────────────────────────────────────────────────────────────
+function doRefresh() {
+  const btn = document.getElementById('fab-btn');
+  btn.classList.add('fab-spin');
+  setTimeout(() => btn.classList.remove('fab-spin'), 500);
+  loadS();
+  applyAccent();
+  detectChanges();
+  renderHeader();
+  renderSelector();
+  if (selected) {
+    if (S.players.includes(selected)) renderPlayerView();
+    else {
+      selected = null;
+      document.getElementById('no-player').style.display = 'block';
+      document.getElementById('player-view').style.display = 'none';
+    }
+  }
+  if (activeTab === 'results') renderResultsView();
+  saveCurrentRanks();
+  recordRankHistory();
+}
+
+// ─── V7: SOUND ──────────────────────────────────────────────────────────────
+let audioCtx, soundOn = true;
+try { soundOn = sessionStorage.getItem('nexusSound') !== 'off'; } catch(e) {}
+function beep(freq, dur) {
+  if (!soundOn) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = freq || 880;
+    g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (dur||0.16));
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + (dur||0.16));
+  } catch(e) {}
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  try { sessionStorage.setItem('nexusSound', soundOn ? 'on' : 'off'); } catch(e) {}
+  document.getElementById('sound-tgl').textContent = soundOn ? '🔊' : '🔇';
+  if (soundOn) beep(700, .1);
+}
+
+// ─── V9: AMBIENT MUSIC VIA YOUTUBE (lecteur officiel caché, mix gaming) ─────
+let musicOn = false, ytPlayer = null, ytReady = false, ytWantPlay = false, ytVol = 16;
+const YT_MUSIC_VIDEO_ID = 'cLxOABXI5Fo'; // Amazing Gaming Music Mix — NCS / Trap / Electro / House
+try { musicOn = sessionStorage.getItem('nexusMusic') === 'on'; } catch(e) {}
+try { const v = sessionStorage.getItem('nexusMusicVol'); if (v) ytVol = +v; } catch(e) {}
+function loadYTApi() {
+  if (window.YT && window.YT.Player) { ytApiReady(); return; }
+  if (document.getElementById('yt-iframe-api')) return;
+  const tag = document.createElement('script');
+  tag.id = 'yt-iframe-api';
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+  window.onYouTubeIframeAPIReady = ytApiReady;
+}
+function ytApiReady() {
+  try {
+    ytPlayer = new YT.Player('yt-music-mount', {
+      height: '1', width: '1',
+      videoId: YT_MUSIC_VIDEO_ID,
+      playerVars: { autoplay: 0, controls: 0, disablekb: 1, loop: 1, playlist: YT_MUSIC_VIDEO_ID, fs: 0, modestbranding: 1, playsinline: 1 },
+      events: {
+        onReady: () => { ytReady = true; try{ytPlayer.setVolume(ytVol);}catch(e){} if (ytWantPlay) { try{ytPlayer.playVideo();}catch(e){} } },
+        onStateChange: (e) => { if (window.YT && e.data === YT.PlayerState.ENDED) { try{ytPlayer.seekTo(0); ytPlayer.playVideo();}catch(e){} } }
+      }
+    });
+  } catch(e) {}
+}
+function startMusic() {
+  ytWantPlay = true;
+  if (!ytReady) { loadYTApi(); return; }
+  try { ytPlayer.setVolume(ytVol); ytPlayer.playVideo(); } catch(e) {}
+}
+function stopMusic() {
+  ytWantPlay = false;
+  if (ytPlayer) { try { ytPlayer.pauseVideo(); } catch(e) {} }
+}
+function setMusicVolume(v) {
+  ytVol = Math.max(0, Math.min(100, +v));
+  try { sessionStorage.setItem('nexusMusicVol', ytVol); } catch(e) {}
+  if (ytPlayer && ytReady) { try { ytPlayer.setVolume(ytVol); } catch(e) {} }
+}
+function toggleMusic() {
+  musicOn = !musicOn;
+  try { sessionStorage.setItem('nexusMusic', musicOn ? 'on' : 'off'); } catch(e) {}
+  document.getElementById('music-tgl').textContent = musicOn ? '🎵' : '🎶';
+  document.getElementById('music-tgl').style.opacity = musicOn ? '1' : '.5';
+  if (musicOn) startMusic(); else stopMusic();
+}
+
+// ─── V8: WAKE LOCK (garde l'écran allumé pendant l'event) ───────────────────
+let wakeLock = null, wakeOn = false;
+async function toggleWakeLock() {
+  const btn = document.getElementById('wake-tgl');
+  try {
+    if (!wakeOn) {
+      if (!('wakeLock' in navigator)) { liveToast("Wake Lock non supporté sur ce navigateur"); return; }
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeOn = true; btn.style.opacity = '1'; btn.style.color = 'var(--lime)';
+      liveToast('📱 Écran maintenu allumé');
+      wakeLock.addEventListener('release', () => { wakeOn = false; btn.style.color = ''; });
+    } else {
+      if (wakeLock) await wakeLock.release();
+      wakeOn = false; btn.style.opacity = '.5'; btn.style.color = '';
+      liveToast('📱 Veille normale rétablie');
+    }
+  } catch(e) { liveToast("Impossible d'activer le Wake Lock"); }
+}
+document.addEventListener('visibilitychange', async () => {
+  if (wakeOn && document.visibilityState === 'visible') {
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+  }
+});
+
+// ─── V8: PARTAGE DU CLASSEMENT ───────────────────────────────────────────────
+async function shareRanking() {
+  const ranked = getRanked();
+  const totals = getTotals();
+  const lines = ranked.slice(0,5).map((pl,i) => `${['🥇','🥈','🥉','4.','5.'][i]} ${pl} — ${totals[pl]||0} pts`);
+  const text = `🏆 ${S.meta?.name||'NEXUS CUP'} — Classement live\n${lines.join('\n')}`;
+  try {
+    if (navigator.share) { await navigator.share({ text }); }
+    else { await navigator.clipboard.writeText(text); liveToast('📋 Classement copié dans le presse-papier'); }
+  } catch(e) {}
+}
+
+// ─── V7: ACCENT THEME (synced from admin) ───────────────────────────────────
+const ACCENTS = {lime:'#c8ff3e', cyan:'#38e4ff', orange:'#ff8c3a', pink:'#ff5ea8', violet:'#a082ff', gold:'#ffc83c'};
+function applyAccent() {
+  const v = ACCENTS[S.meta?.accent] || ACCENTS.lime;
+  document.documentElement.style.setProperty('--lime', v);
+  document.documentElement.style.setProperty('--lime2', v);
+}
+
+// ─── V7: CONFETTI ────────────────────────────────────────────────────────────
+function confetti(n) {
+  const layer = document.getElementById('confetti-layer');
+  const colors = ['#c8ff3e','#38e4ff','#ff8c3a','#ff3a5a','#ffc83c'];
+  for (let i = 0; i < (n||60); i++) {
+    const b = document.createElement('div');
+    b.className = 'confetti-bit';
+    b.style.left = Math.random()*100 + 'vw';
+    b.style.background = colors[Math.floor(Math.random()*colors.length)];
+    b.style.animationDuration = (2 + Math.random()*1.6) + 's';
+    b.style.transform = `rotate(${Math.random()*360}deg)`;
+    layer.appendChild(b);
+    setTimeout(() => b.remove(), 4000);
+  }
+}
+
+// ─── V7: LIVE TOAST (score update notifications) ────────────────────────────
+function liveToast(msg) {
+  const t = document.getElementById('live-toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(window._ltt);
+  window._ltt = setTimeout(() => t.classList.remove('on'), 3200);
+}
+
+// ─── V7: RANK DELTA (vs previous poll, per-player, via sessionStorage) ──────
+function getPrevRanks() {
+  try { return JSON.parse(sessionStorage.getItem('nexusPrevRanks') || '{}'); } catch(e) { return {}; }
+}
+function saveCurrentRanks() {
+  const ranked = getRanked();
+  const map = {};
+  ranked.forEach((pl, i) => { map[pl] = i + 1; });
+  try { sessionStorage.setItem('nexusPrevRanks', JSON.stringify(map)); } catch(e) {}
+  return map;
+}
+// ─── V9: RANK HISTORY (persistant, cross-session, pour le graphique) ───────
+function recordRankHistory() {
+  try {
+    const ranked = getRanked();
+    const raw = localStorage.getItem(LS_KEY + '_rankhist');
+    const hist = raw ? JSON.parse(raw) : {};
+    ranked.forEach((pl, i) => {
+      if (!hist[pl]) hist[pl] = [];
+      const last = hist[pl][hist[pl].length - 1];
+      if (last !== i + 1) hist[pl].push(i + 1);
+      if (hist[pl].length > 40) hist[pl] = hist[pl].slice(-40);
+    });
+    localStorage.setItem(LS_KEY + '_rankhist', JSON.stringify(hist));
+  } catch(e) {}
+}
+function getRankHistory(p) {
+  try {
+    const raw = localStorage.getItem(LS_KEY + '_rankhist');
+    const hist = raw ? JSON.parse(raw) : {};
+    return hist[p] || [];
+  } catch(e) { return []; }
+}
+function renderRankChart(p) {
+  const hist = getRankHistory(p);
+  if (hist.length < 2) return '';
+  const n = Math.max(1, (S.players||[]).length);
+  const w = 320, h = 56, pad = 5;
+  const pts = hist.map((r, i) => {
+    const x = pad + (hist.length === 1 ? 0 : (i / (hist.length - 1)) * (w - pad*2));
+    const y = pad + ((r - 1) / Math.max(1, n - 1)) * (h - pad*2);
+    return [x, y];
+  });
+  const d = pts.map((pt, i) => (i === 0 ? 'M' : 'L') + pt[0].toFixed(1) + ',' + pt[1].toFixed(1)).join(' ');
+  const last = pts[pts.length - 1];
+  return `<div class="rankchart-wrap"><svg class="rankchart-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <path d="${d}" fill="none" stroke="var(--lime)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.5" fill="var(--lime)"/>
+  </svg><div class="res-game-notes" style="margin-top:2px">1<sup>er</sup> en haut · dernières mises à jour</div></div>`;
+}
+function renderRankDelta(p, myRank) {
+  const prev = getPrevRanks();
+  if (!(p in prev)) return '';
+  const d = prev[p] - myRank; // positive = moved up (rank number decreased)
+  if (d === 0) return '';
+  return ` <span class="rank-delta ${d>0?'up':'down'}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`;
+}
+
+// ─── V7: ACHIEVEMENTS ────────────────────────────────────────────────────────
+function computeAchievements(p) {
+  const out = [];
+  const totals = getTotals();
+  const ranked = getRanked();
+  if (ranked[0] === p) out.push({ico:'👑', title:'En tête', sub:'Actuellement 1er du classement général'});
+  // Perfect phase: rank 1 in any completed phase
+  S.phases.forEach((ph, pi) => {
+    if (ph.status === 'done' && ph.pts[p] === 1) out.push({ico:'⭐', title:`1er — Phase ${pi+1}`, sub: ph.name || ''});
+  });
+  // Sharpshooter: highest cumulative raw score on solo_score/kills games
+  let mySum = 0, maxSum = -Infinity;
+  S.players.forEach(pl => {
+    let s = 0;
+    S.phases.forEach(ph => ph.games.forEach(g => {
+      if ((g.type==='solo_score'||g.type==='kills') && Array.isArray(g.scores[pl])) s += g.scores[pl].reduce((a,b)=>a+(+b),0);
+    }));
+    if (pl === p) mySum = s;
+    if (s > maxSum) maxSum = s;
+  });
+  if (mySum > 0 && mySum === maxSum) out.push({ico:'🎯', title:'Meilleur score brut', sub:`${mySum} points cumulés sur les jeux à score`});
+  // Comeback
+  const vals = S.phases.filter(ph=>ph.status==='done').map(ph=>ph.pts[p]).filter(v=>v!==undefined);
+  if (vals.length >= 2) {
+    const delta = Math.max(...vals) - vals[vals.length-1];
+    if (delta >= 3) out.push({ico:'📈', title:'Comeback', sub:`${delta} places gagnées depuis votre pire phase`});
+  }
+  // Duo synergy: both members top 3 in duo phase
+  const partner = getDuo(p);
+  if (partner && S.phases[1]?.status === 'done') {
+    const r1 = getMyRankInPhase(p, 1);
+    if (r1 && r1 <= 2) out.push({ico:'🤝', title:'Duo de choc', sub:'Top 2 en phase Duos'});
+  }
+  return out;
+}
+
+// ─── V7: COUNTDOWN TO ACTIVE PHASE END ───────────────────────────────────────
+function updateCountdown() {
+  const el = document.getElementById('hdr-countdown');
+  if (!el) return;
+  const activeIdx = S.phases.findIndex(ph => ph.status !== 'done');
+  if (activeIdx < 0) { el.innerHTML = ''; return; }
+  const time = S.phases[activeIdx].time || '';
+  const m = time.match(/(\d{1,2}):(\d{2})\s*(?:→|-|>)\s*(\d{1,2}):(\d{2})/);
+  if (!m) { el.innerHTML = ''; return; }
+  const now = new Date();
+  const end = new Date(now); end.setHours(+m[3], +m[4], 0, 0);
+  let diff = Math.floor((end - now) / 1000);
+  if (diff <= 0 || diff > 6*3600) { el.innerHTML = ''; return; }
+  const hh = Math.floor(diff/3600), mm = Math.floor((diff%3600)/60), ss = diff%60;
+  const label = hh > 0 ? `${hh}h${String(mm).padStart(2,'0')}` : `${mm}:${String(ss).padStart(2,'0')}`;
+  el.innerHTML = `<span class="countdown-pill">⏱ ${label}</span>`;
+}
+setInterval(updateCountdown, 1000);
+
+// ─── V7: HEARTBEAT (tells admin this view is active) ─────────────────────────
+function sendHeartbeat() {
+  try {
+    localStorage.setItem(LS_KEY + '_hb', JSON.stringify({t: Date.now(), p: selected || ''}));
+    if (selected) {
+      const raw = localStorage.getItem(LS_KEY + '_hb_map');
+      const map = raw ? JSON.parse(raw) : {};
+      map[selected] = Date.now();
+      localStorage.setItem(LS_KEY + '_hb_map', JSON.stringify(map));
+    }
+  } catch(e) {}
+}
+setInterval(sendHeartbeat, 5000);
+
+// ─── V9: LIVE ANNOUNCEMENT BANNER (diffusée depuis l'admin) ─────────────────
+let _lastAnnounceTs = 0;
+function checkAnnouncement() {
+  try {
+    const raw = localStorage.getItem(LS_KEY + '_announce');
+    const el = document.getElementById('announce-banner');
+    if (!raw) { el.style.display = 'none'; return; }
+    const a = JSON.parse(raw);
+    if (!a || !a.text || a.cleared) { el.style.display = 'none'; return; }
+    let dismissed = [];
+    try { dismissed = JSON.parse(sessionStorage.getItem('nexusAnnounceDismissed') || '[]'); } catch(e) {}
+    if (dismissed.includes(a.ts)) { el.style.display = 'none'; return; }
+    el.innerHTML = `<span class="ab-ico">📣</span><span class="ab-txt">${esc(a.text)}</span><button class="ab-close" onclick="dismissAnnouncement(${a.ts})" title="Fermer">✕</button>`;
+    el.style.display = 'flex';
+    if (a.ts !== _lastAnnounceTs) { beep(700,.1); _lastAnnounceTs = a.ts; sysNotify('📣 Annonce', a.text); }
+  } catch(e) {}
+}
+function dismissAnnouncement(ts) {
+  try {
+    let dismissed = JSON.parse(sessionStorage.getItem('nexusAnnounceDismissed') || '[]');
+    dismissed.push(ts);
+    sessionStorage.setItem('nexusAnnounceDismissed', JSON.stringify(dismissed));
+  } catch(e) {}
+  document.getElementById('announce-banner').style.display = 'none';
+}
+setInterval(checkAnnouncement, 4000);
+
+// ─── V11: RÈGLES DU TOURNOI (généré dynamiquement depuis la config) ────────
+function openRules() {
+  document.getElementById('rules-content').innerHTML = buildRulesContent();
+  document.getElementById('rules-overlay').classList.add('on');
+}
+function closeRules() {
+  document.getElementById('rules-overlay').classList.remove('on');
+}
+function buildRulesContent() {
+  const phColors = ['#38e4ff','#ff5c8a','#ffc83a','#b98cff'];
+  const fmtLabel = (types) => {
+    if (types.some(t => t==='duo_rank'||t==='duo_score')) return '👫 Duo';
+    if (types.some(t => t==='group_score'||t==='group_kills')) return '👥 Groupe';
+    if (types.some(t => t==='bonus')) return '🎲 Bonus';
+    return '🧍 Solo (chacun pour soi)';
+  };
+  let h = `<div class="rp-principle">📊 <b>Principe du scoring</b> : moins vous avez de points, mieux c'est classé — comme au golf. Le 1er d'un jeu marque 1 point, le 2e marque 2 points, etc. À la fin, on additionne tous vos points de chaque phase : le total le plus bas gagne le tournoi.</div>`;
+  S.phases.forEach((ph, pi) => {
+    const types = ph.games.map(g => g.type);
+    const col = phColors[pi % phColors.length];
+    h += `<div class="rp-block">
+      <div class="rp-phase-title"><span class="badge" style="background:${col}22;color:${col}">P${pi+1}</span> ${esc(ph.name)} <span style="font-weight:400;color:var(--mut);font-size:11px">— ${esc(ph.time||'')} · ${fmtLabel(types)}</span></div>
+      ${ph.games.map(g => `<div class="rp-game">${g.emoji||'🎮'} <b>${esc(g.name)}</b>${g.notes ? ' — '+esc(g.notes) : ''}</div>`).join('')}
+    </div>`;
+  });
+  return h;
+}
+
+// ─── V11: NOTIFICATIONS NAVIGATEUR ──────────────────────────────────────────
+let notifOn = false;
+try { notifOn = sessionStorage.getItem('nexusNotif') === 'on' && Notification?.permission === 'granted'; } catch(e) {}
+function toggleNotif() {
+  if (!('Notification' in window)) { liveToast('Notifications non supportées sur ce navigateur'); return; }
+  if (!notifOn) {
+    Notification.requestPermission().then(perm => {
+      if (perm === 'granted') {
+        notifOn = true;
+        try { sessionStorage.setItem('nexusNotif', 'on'); } catch(e) {}
+        document.getElementById('notif-tgl').style.opacity = '1';
+        new Notification('🔔 Notifications activées', { body: 'Vous serez prévenu des annonces et changements de classement.' });
+      }
+    });
+  } else {
+    notifOn = false;
+    try { sessionStorage.setItem('nexusNotif', 'off'); } catch(e) {}
+    document.getElementById('notif-tgl').style.opacity = '.5';
+  }
+}
+function sysNotify(title, body) {
+  if (!notifOn || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try { new Notification(title, { body, silent: false }); } catch(e) {}
+}
+
+// ─── V11: PALMARÈS MULTI-ÉDITIONS ───────────────────────────────────────────
+function renderPalmares() {
+  const el = document.getElementById('res-palmares-view');
+  if (!el) return;
+  let hist = [];
+  try { hist = JSON.parse(localStorage.getItem(LS_KEY + '_history') || '[]'); } catch(e) {}
+  if (!hist.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-text">Aucune édition archivée pour l\'instant. L\'admin peut archiver le tournoi une fois la finale calculée.</div></div>';
+    return;
+  }
+  // Personal stats for the selected player
+  let statsHtml = '';
+  if (selected) {
+    let wins = 0, podiums = 0;
+    hist.forEach(ed => {
+      const idx = ed.ranking.findIndex(r => r.name === selected);
+      if (idx === 0) wins++;
+      if (idx >= 0 && idx < 3) podiums++;
+    });
+    statsHtml = `<div class="palmares-stat">
+      <div class="ps-box"><div class="ps-v">${hist.length}</div><div class="ps-l">Éditions jouées</div></div>
+      <div class="ps-box"><div class="ps-v">${wins}</div><div class="ps-l">Victoires</div></div>
+      <div class="ps-box"><div class="ps-v">${podiums}</div><div class="ps-l">Podiums</div></div>
+    </div>`;
+  }
+  const pod = ['🥇','🥈','🥉'];
+  const editionsHtml = [...hist].reverse().map(ed => {
+    const d = new Date(ed.date).toLocaleDateString('fr-FR', { day:'2-digit', month:'long', year:'numeric' });
+    return `<div class="palmares-edition">
+      <div class="pe-head"><b>${esc(ed.name)}</b><span class="pe-date">${d}</span></div>
+      ${ed.ranking.slice(0,3).map((r,i) => `<div style="display:flex;align-items:center;gap:8px;padding:2px 0;font-size:12.5px${r.name===selected?';color:var(--lime);font-weight:700':''}">${pod[i]} ${esc(r.name)} <span style="color:var(--mut);margin-left:auto">${r.pts} pts</span></div>`).join('')}
+    </div>`;
+  }).join('');
+  el.innerHTML = statsHtml + editionsHtml;
+}
+
+// ─── V7: PARTICLE BACKGROUND ─────────────────────────────────────────────────
+(function initParticles() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, pts = [];
+  function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+  for (let i = 0; i < 40; i++) pts.push({x:Math.random()*w, y:Math.random()*h, vx:(Math.random()-.5)*.16, vy:(Math.random()-.5)*.16});
+  function tick() {
+    ctx.clearRect(0,0,w,h);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--lime').trim() || '#c8ff3e';
+    pts.forEach(pt => {
+      pt.x += pt.vx; pt.y += pt.vy;
+      if (pt.x < 0 || pt.x > w) pt.vx *= -1;
+      if (pt.y < 0 || pt.y > h) pt.vy *= -1;
+    });
+    for (let i = 0; i < pts.length; i++) for (let j = i+1; j < pts.length; j++) {
+      const dx = pts[i].x-pts[j].x, dy = pts[i].y-pts[j].y, d = Math.sqrt(dx*dx+dy*dy);
+      if (d < 120) { ctx.strokeStyle = accent; ctx.globalAlpha = (1-d/120)*0.07; ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y); ctx.stroke(); }
+    }
+    ctx.globalAlpha = 0.28; ctx.fillStyle = accent;
+    pts.forEach(pt => { ctx.beginPath(); ctx.arc(pt.x,pt.y,1.3,0,Math.PI*2); ctx.fill(); });
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+// ─── V7: CHANGE DETECTION (drives live toast + confetti + sound) ────────────
+let _prevValidated = null, _prevFinalDone = false, _prevMyRank1 = false;
+
+// ─── V8: FANFARE + FLASH (célébrations amplifiées) ──────────────────────────
+function fanfare(notes) {
+  (notes || [523,659,784,1046]).forEach((f,i) => setTimeout(() => beep(f, .22), i*130));
+}
+function screenFlash(color) {
+  const f = document.createElement('div');
+  f.className = 'screen-flash';
+  f.style.background = color || 'var(--lime)';
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 700);
+}
+function vibrate(pattern) {
+  try { navigator.vibrate && navigator.vibrate(pattern || [40,60,40]); } catch(e) {}
+}
+function detectChanges() {
+  const tv = getValidatedCount();
+  if (_prevValidated !== null && tv > _prevValidated) {
+    liveToast('🔄 Nouveaux résultats disponibles');
+    beep(760, .12);
+    vibrate([30]);
+    sysNotify('🔄 Nexus Cup', 'De nouveaux résultats sont disponibles');
+  }
+  _prevValidated = tv;
+
+  const finalDone = S.phases[3]?.status === 'done';
+  if (finalDone && !_prevFinalDone) { confetti(120); fanfare(); screenFlash('var(--gold)'); vibrate([60,40,60,40,120]); sysNotify('🏆 Tournoi terminé', 'Le classement final est disponible !'); }
+  _prevFinalDone = finalDone;
+
+  if (selected && S.players.includes(selected)) {
+    const ranked = getRanked();
+    const isFirst = ranked[0] === selected;
+    if (isFirst && !_prevMyRank1) { confetti(70); fanfare([659,784,988]); screenFlash('rgba(200,255,62,.35)'); vibrate([40,30,40,30,80]); sysNotify('🥇 Nexus Cup', 'Vous passez en tête du classement !'); }
+    _prevMyRank1 = isFirst;
+
+    const prevRanks = getPrevRanks();
+    const myPrevRank = prevRanks[selected];
+    const myRankNow = ranked.indexOf(selected) + 1;
+    if (myPrevRank && myRankNow < myPrevRank && !isFirst) {
+      liveToast(`📈 Vous progressez : ${myPrevRank}e → ${myRankNow}e`);
+      beep(880, .1); vibrate([30,20,30]);
+      sysNotify('📈 Nexus Cup', `Vous progressez : ${myPrevRank}e → ${myRankNow}e`);
+    } else if (myPrevRank && myRankNow > myPrevRank) {
+      vibrate([15]);
+    }
+  }
+}
+
+// ─── CROSS-TAB SYNC ────────────────────────────────────────────────────────
+window.addEventListener('storage', e => {
+  if (e.key === LS_KEY) doRefresh();
+  if (e.key === LS_KEY + '_announce') checkAnnouncement();
+});
+
+// ─── AUTO-REFRESH every 8s ─────────────────────────────────────────────────
+setInterval(doRefresh, 8000);
+
+// ─── INIT ──────────────────────────────────────────────────────────────────
+loadS();
+applyAccent();
+document.getElementById('sound-tgl').textContent = soundOn ? '🔊' : '🔇';
+document.getElementById('music-tgl').textContent = musicOn ? '🎵' : '🎶';
+document.getElementById('music-tgl').style.opacity = musicOn ? '1' : '.5';
+document.getElementById('music-vol').value = ytVol;
+document.getElementById('wake-tgl').style.opacity = '.5';
+document.getElementById('notif-tgl').style.opacity = notifOn ? '1' : '.5';
+if (musicOn) {
+  // Autoplay policies require a user gesture — arm music to start on first tap/click
+  const armMusic = () => { startMusic(); document.removeEventListener('click', armMusic); document.removeEventListener('touchstart', armMusic); };
+  document.addEventListener('click', armMusic, { once:true });
+  document.addEventListener('touchstart', armMusic, { once:true });
+}
+detectChanges();
+saveCurrentRanks();
+recordRankHistory();
+renderHeader();
+renderSelector();
+updateCountdown();
+sendHeartbeat();
+checkAnnouncement();
+</script>
+</body>
+</html>
